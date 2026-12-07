@@ -5,6 +5,7 @@ const head=fixture.slice(0,fixture.indexOf('let passed = 0;'));
 const checks=String.raw`
 let count=0;function test(name,fn){fn();count++;console.log('PASS '+name);}
 const messages=[];runtime.CommunicationManager={PostServerCommand:()=>{},SendUIMessage:(name,data)=>messages.push([name,data])};
+Object.defineProperty(TextField.prototype,'htmlText',{set(value){this.text=String(value).replace(/<[^>]*>/g,'').replace(/&amp;/g,'&');},get(){return this.text;},configurable:true});
 const native=fs.readFileSync(path.join(root,'flash/extra-classes/PlexLotSelectOverlay.as'),'utf8');
 const nativeTyped=native.replace(/:MouseEventEx\b/g,':MovieClip').replace(/:uint\b/g,':int').replace(/\buint\(/g,'int(').replace(/clip is PlexClip/g,'clip is MovieClip').replace(/clip as PlexClip/g,'clip as DisplayObject').replace('protected function OnClickImage','public function OnClickImage').replace(/param1 as MouseEventEx/g,'asCast(param1,MovieClip)');
 runtime.ArrayUtils={IndexOfByFieldName:(list,key,id)=>list.findIndex(x=>x[key]===id)};
@@ -16,19 +17,20 @@ function overlay(){
  panel.GetPlexIDForClip=item=>item===clip?12:0;panel.SetOverPlexId=id=>{panel.mOverPlexId=id;};panel.SetSelectedPlexId=id=>{panel.mSelectedPlexId=id;};
  panel.OnClickImage=method(nativeTyped,'OnClickImage');panel.A11yPlexInfo=method(nativeTyped,'A11yPlexInfo');panel.A11yPlexSelect=method(nativeTyped,'A11yPlexSelect');return {panel,clip};
 }
-test('scenario group exposes the card and native Play button without activating either',()=>{
+test('scenario group exposes one actionable card without duplicate Play focus',()=>{
  const ui=manager(),group=new MovieClip('group','widgets.shared.controls.Scenarios::ScenarioDisplayGroupCellView');group.focusable=true;
  group.mcGrid=group.add(new MovieClip('mcGrid'));const card=group.mcGrid.add(new MovieClip('card','widgets.shared.controls.Scenarios::ScenarioCardCellView'));card.focusable=true;
  card.btnPlay=card.add(new MovieClip('btnPlay','olympus.gui.buttons::Button'));card.btnPlay.focusable=true;
- const found=[];ui.A11yCollectFocusables(group,found,0);assert.deepStrictEqual(found,[card,card.btnPlay]);
+ const found=[];ui.A11yCollectFocusables(group,found,0);assert.deepStrictEqual(found,[card]);
  card.btnPlay.visible=false;const hidden=[];ui.A11yCollectFocusables(group,hidden,0);assert.deepStrictEqual(hidden,[card]);
 });
 test('scenario native name difficulty description roles requirements goals and Play context are narrated',()=>{
  const ui=manager(),card=new MovieClip('card','widgets.shared.controls.Scenarios::ScenarioCardCellView');
  for(const [key,value] of Object.entries({txtName:'Native scenario',txtDifficulty:'Native difficulty',txtDescription:'Native description',txtRewardName:'Native reward'}))card[key]=card.add(new TextField(key,value));
- card.ScenarioData={roles:['Native role'],requirements:[{toString:()=> 'Native requirement'}],goals:[{toString:()=> 'Native goal'}]};
+ card.ScenarioData={roles:['<b>Native role</b>'],requirements:[{IsValid:()=>true,toString:()=> 'Native requirement'}],goals:[{IsValid:()=>true,toString:()=> 'Native goal'}]};
  const play=card.add(new MovieClip('btnPlay'));play.add(new TextField('label','Native Play'));
- const result=[];ui.A11yScenarioText(play,result);for(const word of ['scenario','difficulty','description','reward','role','requirement','goal','Play'])assert(result.some(x=>x.includes('Native '+word)));
+ const result=[];ui.A11yScenarioText(play,result);for(const word of ['scenario','difficulty','description','reward','role','requirement','goal'])assert(result.some(x=>x.includes('Native '+word)));
+ assert(!result.join().includes('<b>'));assert.equal(result.length,7);assert(result.every((x,i)=>i===0||Number(x.split('|')[0])>Number(result[i-1].split('|')[0])));
 });
 test('unrelated card data cannot replace another screen announcement',()=>{
  const ui=manager(),item=new MovieClip('card','unrelated');item.ScenarioData={roles:['wrong']};const result=['keep'];ui.A11yScenarioText(item,result);assert.deepStrictEqual(result,['keep']);
@@ -53,10 +55,26 @@ test('Enter reaches the native unit selector before the marker mouse-disabled gu
  const ui=manager(),{panel,clip}=overlay();Object.assign(ui,{mA11yKeyboard:true,mA11yFocused:clip,mA11yIdxDir:0,mA11yPendingScope:null,mA11yActiveModalRoot:null,A11yModalFrame:()=>{},A11ySeasonActivate:()=>false,A11yActivateCASName:()=>false,A11yIsLive:()=>true});
  ui.A11yActivate=method(tooltip,'A11yActivate');messages.length=0;ui.A11yActivate();assert.equal(messages.length,1);assert.equal(messages[0][0],'LotSelected');
 });
-test('Enter on a scenario summary reads it without starting that scenario',()=>{
+test('Enter on a scenario summary activates only its native Play button',()=>{
  const ui=manager(),card=new MovieClip('card','widgets.shared.controls.Scenarios::ScenarioCardCellView');let read=0;
- Object.assign(ui,{mA11yKeyboard:true,mA11yFocused:card,mA11yIdxDir:0,mA11yPendingScope:null,mA11yActiveModalRoot:null,A11yModalFrame:()=>{},A11ySeasonActivate:()=>false,A11yActivateCASName:()=>false,A11yIsLive:()=>true,A11yActionProxy:x=>x,A11yAnnounceDisplay:()=>read++});
- ui.A11yActivate=method(tooltip,'A11yActivate');messages.length=0;ui.A11yActivate();assert.equal(read,1);assert.equal(messages.length,0);
+ card.btnPlay=card.add(new MovieClip('btnPlay'));let clicked=[];
+ Object.assign(ui,{mA11yKeyboard:true,mA11yFocused:card,mA11yIdxDir:0,mA11yPendingScope:null,mA11yActiveModalRoot:null,A11yModalFrame:()=>{},A11ySeasonActivate:()=>false,A11yActivateCASName:()=>false,A11yIsLive:()=>true,A11yClickControl:x=>{clicked.push(x);return true;},A11yAnnounceDisplay:()=>read++});
+ ui.A11yActivate=method(tooltip,'A11yActivate');messages.length=0;ui.A11yActivate();assert.deepStrictEqual(clicked,[card.btnPlay]);assert.equal(read,0);assert.equal(messages.length,0);
+});
+test('missing Play and invalid localization data never invent an action or announcement',()=>{
+ const ui=manager(),card=new MovieClip('card','widgets.shared.controls.Scenarios::ScenarioCardCellView');
+ assert.equal(ui.A11yActionProxy(card),card);
+ card.ScenarioData={roles:[null,{}],requirements:[{IsValid:()=>false,toString:()=> 'invalid'}],goals:[]};
+ const result=[];ui.A11yScenarioText(card,result);assert.deepStrictEqual(result,[]);
+});
+test('scenario native Play respects hidden detached disabled and mouse-disabled controls',()=>{
+ for(const state of ['hidden','detached','disabled','mouse-disabled','enabled']) {
+  const ui=manager(),card=new MovieClip('card','widgets.shared.controls.Scenarios::ScenarioCardCellView');
+  const button=card.add(new MovieClip('btnPlay'));button.enabled=true;button.mouseEnabled=true;card.btnPlay=button;
+  if(state==='hidden')card.visible=false;if(state==='detached')button.stage=null;if(state==='disabled')button.enabled=false;if(state==='mouse-disabled')button.mouseEnabled=false;
+  ui.A11yIsLive=method(tooltip,'A11yIsLive');ui.A11yClickControl=method(tooltip,'A11yClickControl');let dispatched=[];ui.A11ySafeDispatch=(item,type)=>dispatched.push([item,type]);runtime.MouseEvent={MOUSE_DOWN:'down',MOUSE_UP:'up',CLICK:'click'};
+  assert.equal(ui.A11yClickControl(ui.A11yActionProxy(card)),state==='enabled');assert.equal(dispatched.length,state==='enabled'?3:0);
+ }
 });
 test('rental property region and building wrappers expose expand and individual unit actions',()=>{
  const ui=manager(),region=new MovieClip('region','widgets.Gameplay.SimInfoHUD.HouseholdInfoVenuePanel.RentalUnit::RentalUnitRegionCellView');region.focusable=true;

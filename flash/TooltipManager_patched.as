@@ -5545,7 +5545,7 @@ package olympus.core
          // Compound cards retain their readable row and expose only native
          // child actions. No action is synthesized for Social Bunny text rows.
          var childActions:Array = null;
-         if(_loc7_ == "widgets.shared.controls.Scenarios::ScenarioCardCellView") { childActions = ["btnPlay"]; }
+         if(_loc7_ == "widgets.shared.controls.Scenarios::ScenarioCardCellView") { childActions = []; }
          else if(_loc7_ == "widgets.Gameplay.SocialMedia::SocialMediaFriendCellView") { childActions = ["btnSendMessage","btnRemoveFriend"]; }
          else if(_loc7_ == "widgets.Gameplay.SocialMedia::SocialMediaFeedCellView") { childActions = ["btnReaction","btnAddFriend","mcReactionsGrid"]; }
          else if(_loc7_ == "widgets.Gameplay.SocialMedia::SocialMediaMessageDMCellView") { childActions = ["btnReaction","mcReactionsGrid"]; }
@@ -7353,12 +7353,16 @@ package olympus.core
             // Use the native rendered name/difficulty/reward and native data
             // for requirements and goals, even while the card back is hidden.
             result.length = 0;
-            if(item != card) { this.A11yCollectText(item,result,0,true); }
+            // Scenario fields overlap on the front and back of the card. Use
+            // semantic order, not their screen positions or hidden artwork.
+            var line:int = -900000;
             var fields:Array = ["txtName","txtDifficulty","txtDescription","txtPremadeHousehold","txtRewardName"];
             var index:int = 0;
             while(index < fields.length)
             {
-               if(fields[index] in card) { this.A11yCollectText(Object(card)[fields[index]] as DisplayObject,result,0,true); }
+               var fieldObject:Object = fields[index] in card ? Object(card)[fields[index]] : null;
+               var rendered:TextField = fieldObject as TextField;
+               if(rendered != null && rendered.visible && rendered.text.length > 0) { result.push(String(line) + "|0|" + rendered.text); line = line + 100; }
                index = index + 1;
             }
             var lists:Array = [data.roles,data.requirements,data.goals];
@@ -7370,7 +7374,15 @@ package olympus.core
                {
                   while(index < lists[group].length && index < 16)
                   {
-                     result.push(String(999990 + group) + "|" + String(index) + "|" + lists[group][index].toString());
+                     var value:Object = lists[group][index];
+                     if(value != null && (typeof value == "string" || "IsValid" in value && value["IsValid"]()))
+                     {
+                        // EA renders roles and LocKeys as HTML text. Read the
+                        // same plain text rather than speaking markup tokens.
+                        var plain:TextField = new TextField();
+                        plain.htmlText = value.toString();
+                        if(plain.text.length > 0) { result.push(String(line) + "|0|" + plain.text); line = line + 100; }
+                     }
                      index = index + 1;
                   }
                }
@@ -7504,6 +7516,9 @@ package olympus.core
       public function A11yActionProxy(item:DisplayObject) : DisplayObject
       {
          if(item == null) { return null; }
+         // The native Play button dispatches the grid event which opens EA's
+         // scenario setup. Never start a scenario through a game-service call.
+         if(getQualifiedClassName(item) == "widgets.shared.controls.Scenarios::ScenarioCardCellView" && "btnPlay" in item) { return Object(item)["btnPlay"] as DisplayObject; }
          if(getQualifiedClassName(item).indexOf("widgets.OptionsMenu.controls::") == 0)
          {
             var option:DisplayObject = this.A11yOptionsControl(item);
@@ -8343,7 +8358,7 @@ package olympus.core
                return;
             }
             var readClass:String = getQualifiedClassName(_loc2_);
-            if(readClass == "widgets.shared.controls.Scenarios::ScenarioCardCellView" || readClass == "widgets.shared.controls.Scenarios::ScenarioCardListItemCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaFriendCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaFeedCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaMessageDMCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaReactionCellView" || readClass == "widgets.Gameplay.SituationDisplay.controls::SituationGoalCellView" || readClass == "widgets.Gameplay.SituationDisplay.controls::SituationGoalIconContainer" || readClass == "widgets.Gameplay.SituationDisplay.controls::SituationMajorGoalIconContainer")
+            if(readClass == "widgets.shared.controls.Scenarios::ScenarioCardListItemCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaFriendCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaFeedCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaMessageDMCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaReactionCellView" || readClass == "widgets.Gameplay.SituationDisplay.controls::SituationGoalCellView" || readClass == "widgets.Gameplay.SituationDisplay.controls::SituationGoalIconContainer" || readClass == "widgets.Gameplay.SituationDisplay.controls::SituationMajorGoalIconContainer")
             {
                this.A11yAnnounceDisplay(_loc2_,"a11y.focus_enc",true); return;
             }
@@ -8354,6 +8369,7 @@ package olympus.core
                // fail silently; the narrator translates this token. Ordinary
                // disabled controls still read EA's own reason.
                if(!this.A11yClickControl(this.A11yActionProxy(_loc2_))) { this.A11yPostToPython("a11y.widget_enc",encodeURIComponent("0|0|action unavailable")); }
+               else if(readClass == "widgets.shared.controls.Scenarios::ScenarioCardCellView") { this.A11yPostToPython("a11y.mark","scenario-native-play"); }
                else if(getQualifiedClassName(_loc2_).indexOf("widgets.OptionsMenu.controls::") == 0 && this.A11yOptionsControl(_loc2_) != null && getQualifiedClassName(this.A11yOptionsControl(_loc2_)).indexOf("Checkbox") >= 0) { this.mA11yFocusPending = _loc2_; this.mA11yFocusDue = getTimer() + 150; }
                return;
             }
