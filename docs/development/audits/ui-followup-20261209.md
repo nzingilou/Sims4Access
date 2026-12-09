@@ -1,5 +1,7 @@
 # Extended UI audit — 9 December 2026
 
+Implementation update: the concrete findings below are now addressed in [UI audit follow-ups](../changes/ui-audit-followups-20261209.md). This report retains the original pre-fix evidence.
+
 Source review of four additional native movies: TraitsMoleculeLibrary, SimInfoCareerPanel, BusinessSummary and HouseholdInfoVenuePanel. Private native exports and three source-executing traversal fixtures are under `build/ui-audit-20261209/extended`. Exported all selected classes successfully; FFDec's known native sprite-tag warnings are not evidence of a game fault, and none of these movies was rebuilt or added as an override.
 
 | Finding | Evidence | Narrow follow-up |

@@ -2072,11 +2072,32 @@ package olympus.core
                if(taken[j]["conflicts"].indexOf(traits[i]["id"]) >= 0 || traits[i]["conflicts"].indexOf(taken[j]["id"]) >= 0) { clash = true; }
                j = j + 1;
             }
-            if(!clash) { labels.push(traits[i]["title"]); values.push(traits[i]["id"]); }
+            if(!clash)
+            {
+               var traitDetails:String = this.A11yGuideTraitDescription(String(traits[i]["id"]));
+               labels.push(traits[i]["title"] + (traitDetails.length > 0 ? ". " + traitDetails : ""));
+               values.push(traits[i]["id"]);
+            }
             i = i + 1;
          }
          this.A11yGuideList("traitpick",String(group["title"]),
             labels.length > 0 ? "Choose a trait. Traits that clash with ones already chosen are left out." : "No more traits of this kind fit with the ones already chosen.",labels,values);
+      }
+
+      public function A11yGuideTraitDescription(id:String) : String
+      {
+         try
+         {
+            var traitClass:Class = getDefinitionByName("gamedata.Gameplay.shared.definitions.TraitsStaticData") as Class;
+            var data:Object = traitClass["GetStaticData"](id);
+            if(data == null) { return ""; }
+            var info:Object = this.A11yGuideSimInfo();
+            var tokens:Object = {"simId":info["simId"] != null ? String(info["simId"]) : "0",
+               "simAge":int(CommunicationManager.CallGameService("GetSimAge"))};
+            return this.A11yNativePlain(String(data["GetDescriptionStringBySimIdToken"](tokens))).substr(0,2000);
+         }
+         catch(e:Error) { }
+         return "";
       }
 
       public function A11yGuideTraitRemoveDialog() : void
@@ -3336,6 +3357,7 @@ package olympus.core
          var name:String = null;
          try
          {
+            if(this.A11yNotebookDetail(item) || this.A11yStaffSkill(item)) { return true; }
             name = getQualifiedClassName(item);
             if(name == "widgets.Gameplay.SituationDisplay.controls::SituationGoalCellView" || name == "widgets.Gameplay.SituationDisplay.controls::SituationGoalIconContainer" || name == "widgets.Gameplay.SituationDisplay.controls::SituationMajorGoalIconContainer") { return true; }
             // Occult XP/points are not buttons. Retain one informational
@@ -5454,6 +5476,135 @@ package olympus.core
          }
       }
 
+      public function A11yNativePlain(text:String) : String
+      {
+         var field:TextField = new TextField();
+         field.htmlText = text;
+         return field.text;
+      }
+
+      public function A11yNotebookRow(item:DisplayObject) : Boolean
+      {
+         if(item == null) { return false; }
+         var name:String = getQualifiedClassName(item);
+         return name == "widgets.Gameplay.Notebook.controls::ExpandableCellView" || name == "widgets.Gameplay.Notebook.controls::ExpandableSingleCellView" || name == "widgets.Gameplay.Notebook.controls::ExpandableSecretScandalCellView";
+      }
+
+      public function A11yNotebookDetail(item:DisplayObject) : Boolean
+      {
+         if(!(item is TextField) || !this.A11yIsLive(item)) { return false; }
+         var child:DisplayObject = item;
+         var owner:DisplayObject = item.parent;
+         var depth:int = 0;
+         while(owner != null && depth < 16)
+         {
+            if(this.A11yNotebookRow(owner))
+            {
+               if(!("mcButton" in owner) || !Object(owner)["mcButton"]["Selected"]) { return false; }
+               if("txtGridDescription" in owner && Object(owner)["txtGridDescription"] == item) { return true; }
+               if("mcContent" in owner && Object(owner)["mcContent"] == child)
+               {
+                  var content:DisplayObjectContainer = child as DisplayObjectContainer;
+                  return content != null && content.scrollRect != null && content.scrollRect.height > 0;
+               }
+               return false;
+            }
+            child = owner; owner = owner.parent; depth = depth + 1;
+         }
+         return false;
+      }
+
+      public function A11yOccultPower(item:DisplayObject) : Boolean
+      {
+         if(item == null || !("btnMinus" in item)) { return false; }
+         try
+         {
+            var powerClass:Class = getDefinitionByName("widgets.Gameplay.PerksPanel.controls.OccultPowerCellView") as Class;
+            return item != null && item is powerClass;
+         }
+         catch(e:Error) { }
+         return false;
+      }
+
+      public function A11yNativeTooltipData(item:DisplayObject) : Object
+      {
+         try
+         {
+            if(item == null) { return null; }
+            if("TooltipExt" in item) { return Object(item)["TooltipExt"]["Data"]; }
+            if("GetExtension" in item)
+            {
+               var extensionClass:Class = getDefinitionByName("olympus.extensions.TooltipExtension") as Class;
+               var extension:Object = Object(item)["GetExtension"](extensionClass);
+               if(extension != null) { return extension["Data"]; }
+            }
+         }
+         catch(e:Error) { }
+         return null;
+      }
+
+      public function A11yStaffSkill(item:DisplayObject) : Boolean
+      {
+         if(item == null || item.parent == null) { return false; }
+         var owner:DisplayObject = item.parent;
+         if(getQualifiedClassName(owner) != "widgets.Gameplay.BusinessSummary.controls::StaffReportCellView") { return false; }
+         if(!this.A11yIsLive(item)) { return false; }
+         return (("mcSkill1" in owner && Object(owner)["mcSkill1"] == item) ||
+            ("mcSkill2" in owner && Object(owner)["mcSkill2"] == item) ||
+            ("mcSkill3" in owner && Object(owner)["mcSkill3"] == item)) && this.A11yNativeTooltipData(item) != null;
+      }
+
+      public function A11yAuditedLabel(item:DisplayObject) : String
+      {
+         if(item == null || !this.A11yIsLive(item)) { return ""; }
+         var owner:DisplayObject = item.parent;
+         var data:Object = null;
+         var text:String = "";
+         try
+         {
+            if(getQualifiedClassName(item) == "widgets.Gameplay.SocialMedia::SocialMediaReactionCellView")
+            {
+               var layout:Object = this.A11yGridLayout(this.A11yFindScrollList(item));
+               if(layout == null || !("GetCellIndexToDataIndex" in layout) || !("GetDataAtIndex" in layout)) { return ""; }
+               var index:int = this.A11yCellIndexOf(layout,item);
+               if(index < 0) { return ""; }
+               index = int(layout["GetCellIndexToDataIndex"](index));
+               if(index < 0) { return ""; }
+               data = layout["GetDataAtIndex"](index);
+               if(data == null) { return ""; }
+               var socialClass:Class = getDefinitionByName("gamedata.Gameplay.shared.definitions.SocialMediaStaticData") as Class;
+               var reaction:Object = socialClass["GetPostReaction"](data["narrative_type"],data["polarity_type"]);
+               if(reaction == null || reaction["name"] == null) { return ""; }
+               return this.A11yNativePlain(reaction["name"].toString()) + ", " + String(data["count"]);
+            }
+            if(this.A11yStaffSkill(item))
+            {
+               data = this.A11yNativeTooltipData(item);
+               var keys:Class = getDefinitionByName("olympus.localization.KeysGP") as Class;
+               text = keys["BUSINESS_EMPLOYEE_SKILLLEVEL"].toString(data["Title"].toString(),data["CurrentLevel"]);
+               if(data["has_skilled_up"]) { text += ". " + keys["BUSINESS_EMPLOYEE_SKILLED"].toString(); }
+               else if(data["is_training"]) { text += ". " + keys["BUSINESS_EMPLOYEE_TRAINING"].toString(); }
+               if(data["skill_tooltip"] != null) { text += ". " + data["skill_tooltip"].toString(); }
+               return this.A11yNativePlain(String(Object(owner)["txtSimName"]["text"]) + ". " + text);
+            }
+            if(owner != null && this.A11yOccultPower(owner) && "btnMinus" in owner && Object(owner)["btnMinus"] == item)
+            {
+               data = this.A11yNativeTooltipData(owner);
+               text = data != null && data["title"] != null ? String(data["title"]) : "";
+               data = this.A11yNativeTooltipData(item);
+               return this.A11yNativePlain((text.length > 0 ? text + ". " : "") +
+                  (data != null && data["text"] != null ? String(data["text"]) : "Remove power"));
+            }
+            if(owner != null && getQualifiedClassName(owner) == "widgets.Gameplay.SimInfoHUD.CareerPanel::SmallBusinessCareerInfoCellView" && "btnCancel" in owner && Object(owner)["btnCancel"] == item)
+            {
+               var careerKeys:Class = getDefinitionByName("olympus.localization.KeysGP") as Class;
+               return this.A11yNativePlain(careerKeys["SIM_INFO_TOOLTIP_QUIT_SMALL_BUSINESS_EMPLOYEE"].toString() + ". " + String(Object(owner)["txtName"]["text"]));
+            }
+         }
+         catch(e:Error) { }
+         return "";
+      }
+
       public function A11yCollectFocusables(param1:DisplayObject, param2:Array, param3:int) : void
       {
          if(param1 != null && param1 == this.mA11yStatusScope && "mcBuffDisplay" in param1)
@@ -5545,7 +5696,26 @@ package olympus.core
          // Compound cards retain their readable row and expose only native
          // child actions. No action is synthesized for Social Bunny text rows.
          var childActions:Array = null;
+         if(this.A11yNotebookRow(param1))
+         {
+            this.A11yCollectFocusables(Object(param1)["mcButton"] as DisplayObject,param2,param3 + 1);
+            if(Object(param1)["mcButton"] != null && Object(param1)["mcButton"]["Selected"])
+            {
+               if("mcGridView" in param1) { this.A11yCollectFocusables(Object(param1)["mcGridView"] as DisplayObject,param2,param3 + 1); }
+               if("txtGridDescription" in param1) { this.A11yCollectFocusables(Object(param1)["txtGridDescription"] as DisplayObject,param2,param3 + 1); }
+               if("mcContent" in param1)
+               {
+                  var notebookContent:DisplayObjectContainer = Object(param1)["mcContent"] as DisplayObjectContainer;
+                  if(notebookContent != null && notebookContent.scrollRect != null && notebookContent.scrollRect.height > 0)
+                  { this.A11yCollectFocusables(notebookContent,param2,param3 + 1); }
+               }
+            }
+            return;
+         }
          if(_loc7_ == "widgets.shared.controls.Scenarios::ScenarioCardCellView") { childActions = []; }
+         else if(this.A11yOccultPower(param1)) { childActions = ["btnMinus"]; }
+         else if(_loc7_ == "widgets.Gameplay.SimInfoHUD.CareerPanel::SmallBusinessCareerInfoCellView") { childActions = ["btnCancel"]; }
+         else if(_loc7_ == "widgets.Gameplay.BusinessSummary.controls::StaffReportCellView") { childActions = ["mcSkill1","mcSkill2","mcSkill3"]; }
          else if(_loc7_ == "widgets.Gameplay.SocialMedia::SocialMediaFriendCellView") { childActions = ["btnSendMessage","btnRemoveFriend"]; }
          else if(_loc7_ == "widgets.Gameplay.SocialMedia::SocialMediaFeedCellView") { childActions = ["btnReaction","btnAddFriend","mcReactionsGrid"]; }
          else if(_loc7_ == "widgets.Gameplay.SocialMedia::SocialMediaMessageDMCellView") { childActions = ["btnReaction","mcReactionsGrid"]; }
@@ -5951,7 +6121,9 @@ package olympus.core
             if(param1 != null && param1 != param2 && !(param2 != null && param1 is DisplayObjectContainer && DisplayObjectContainer(param1).contains(param2)))
             {
                // Moving into a row's Remove button must not hide it.
-               if(param1.parent != null && "btnRemove" in param1.parent && Object(param1.parent)["btnRemove"] == param1 && param1.parent != param2)
+               if(param1.parent != null && param1.parent != param2 &&
+                  (("btnRemove" in param1.parent && Object(param1.parent)["btnRemove"] == param1) ||
+                   (this.A11yOccultPower(param1.parent) && "btnMinus" in param1.parent && Object(param1.parent)["btnMinus"] == param1)))
                {
                   param1.parent.dispatchEvent(new MouseEvent(MouseEvent.ROLL_OUT,false,false));
                }
@@ -7144,6 +7316,7 @@ package olympus.core
       public function A11yCompositeRow(item:DisplayObject) : Boolean
       {
          if(item == null) { return false; }
+         if(getQualifiedClassName(item) == "widgets.Gameplay.Notebook.controls::ExpandableCellView" || getQualifiedClassName(item) == "widgets.Gameplay.Notebook.controls::ExpandableSingleCellView" || getQualifiedClassName(item) == "widgets.Gameplay.Notebook.controls::ExpandableSecretScandalCellView" || getQualifiedClassName(item) == "widgets.Gameplay.SimInfoHUD.CareerPanel::SmallBusinessCareerCellView") { return true; }
          if(getQualifiedClassName(item) == "widgets.shared.controls.Scenarios::ScenarioDisplayGroupCellView" || getQualifiedClassName(item) == "widgets.Gameplay.SimInfoHUD.HouseholdInfoVenuePanel.RentalUnit::RentalUnitRegionCellView" || getQualifiedClassName(item) == "widgets.Gameplay.SimInfoHUD.HouseholdInfoVenuePanel.RentalUnit::RentalUnitLotCellView") { return true; }
          // Native restaurant courses are headings plus a nested dish grid.
          // Warning containers have no click handler; their inner buttons do.
@@ -8358,6 +8531,8 @@ package olympus.core
                return;
             }
             var readClass:String = getQualifiedClassName(_loc2_);
+            if(readClass == "widgets.Gameplay.SimInfoHUD.CareerPanel::SmallBusinessCareerInfoCellView" || readClass == "widgets.Gameplay.BusinessSummary.controls::StaffReportCellView")
+            { this.A11yAnnounceDisplay(_loc2_,"a11y.focus_enc",true); return; }
             if(readClass == "widgets.shared.controls.Scenarios::ScenarioCardListItemCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaFriendCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaFeedCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaMessageDMCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaReactionCellView" || readClass == "widgets.Gameplay.SituationDisplay.controls::SituationGoalCellView" || readClass == "widgets.Gameplay.SituationDisplay.controls::SituationGoalIconContainer" || readClass == "widgets.Gameplay.SituationDisplay.controls::SituationMajorGoalIconContainer")
             {
                this.A11yAnnounceDisplay(_loc2_,"a11y.focus_enc",true); return;
@@ -9076,6 +9251,11 @@ package olympus.core
             }
 
             this.A11yScenarioText(param1,_loc2_);
+            if(param6 == "a11y.widget_enc" || param6 == "a11y.focus_enc")
+            {
+               var auditedLabel:String = this.A11yAuditedLabel(param1);
+               if(auditedLabel.length > 0) { _loc2_ = ["0|0|" + auditedLabel]; }
+            }
             _loc7_ = this.A11yMapLabel(param1);
             if(_loc7_.length > 0) { _loc2_ = ["0|0|" + _loc7_]; }
             if("A11yMotiveText" in param1) { _loc2_ = ["0|0|" + Object(param1)["A11yMotiveText"]()]; }
@@ -9087,7 +9267,7 @@ package olympus.core
             if(this.A11yCompleted(param1)) { _loc2_.push("999999|0|Completed"); }
             _loc7_ = this.A11yCalendarLabel(param1);
             if(_loc7_.length > 0) { _loc2_ = ["-999999|0|" + _loc7_]; }
-            if((param6 == "a11y.widget_enc" || param6 == "a11y.focus_enc"))
+            if((param6 == "a11y.widget_enc" || param6 == "a11y.focus_enc") && (auditedLabel == null || auditedLabel.length == 0))
             {
                try
                {

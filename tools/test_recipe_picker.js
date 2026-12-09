@@ -134,6 +134,8 @@ function manager(root) {
     A11ySimplifiedActive: () => true, A11yModalFrame() {}, A11ySeasonActivate:()=>false,A11yPlexActivate:()=>false, A11yActivateCASName: () => false,
     A11yCalendarAddOwner: () => null, A11ySingleFilterLabel: () => null, A11yInListViewport: () => true,
     A11yIntersectsStage: () => true, A11yCanRevealOnStage: () => false, A11yHiddenHireControl: () => false,
+    // Notebook, occult and staff controls are covered by test_ui_audit_followups.js.
+    A11yNotebookRow: () => false, A11yNotebookDetail: () => false, A11yOccultPower: () => false, A11yStaffSkill: () => false,
     A11yPickerFooter: () => false, A11yConfirmSinglePicker: () => false, A11yCalendarSchedule() {}, A11yClearFocus() {},
     A11yOptionsScoped: () => false, A11ySortBlock: item => item,
     A11ySafeDispatch(target, type) { this.dispatched.push([target.name, type]); },

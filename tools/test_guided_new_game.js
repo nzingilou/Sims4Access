@@ -116,7 +116,7 @@ function world(over){
  for(const n of ['A11yGuideFrame','A11yGuideDialog','A11yGuideAnswer','A11yGuideList','A11yGuideText','A11yGuideSay','A11yGuideIntro','A11yGuideSimInfo',
    'A11yGuideSimName','A11yGuideNameDialog','A11yGuideTypeName','A11yGuideRandomName','A11yGuideNameResult','A11yGuideNoEditor','A11yGuideAgeDialog',
    'A11yGuideSetAge','A11yGuideRefreshAgeGender','A11yGuideGenderDialog','A11yGuideSetGender','A11yGuideTraitScan','A11yGuideEquippedIds','A11yGuideEquipped',
-   'A11yGuideTraitsOpen','A11yGuideTraitsClose',
+   'A11yGuideTraitsOpen','A11yGuideTraitsClose','A11yGuideTraitDescription',
    'A11yGuideTraitsDialog','A11yGuideTraitGroupsDialog','A11yGuideTraitListDialog','A11yGuideTraitRemoveDialog','A11yGuideAspirationCategories',
    'A11yGuideAspirationTracks','A11yGuideSummary','A11yGuideFinish','A11yGuideReady','A11yGuideHomeStart','A11yGuideHomeError','A11yGuideHomeSave',
    'A11yGuideHomeSaved','A11yGuideHomeEnter','A11yGuideHomeFrame','A11yGuideSeasonDialog','A11yGuideWorlds','A11yGuideFunds','A11yGuideMoney','A11yGuideHomes',
