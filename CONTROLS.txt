@@ -461,7 +461,13 @@ turn on Accessibility settings > experimental pool construction, choose size
 Pool Tool and household funds; requires clear, flat natural ground. Stops
 if native tool selection or the resulting pool footprint is not confirmed.
 Press Escape afterward to leave the native Pool Tool. Use a backed-up save
-for first tests. Add appropriate access and test swimming before saving.
+for first tests. After geometry confirmation the access menu offers ladders.
+Choose a pool ladder from native pool equipment, then reopen this menu and
+choose Place the chosen pool ladder at an edge. Choose the water/dry-land
+boundary and position along the segment, then confirm. The real ladder must
+pass the game's placement test before payment; use normal placement undo.
+Inspect pool ladder access writes read-only evidence with logging enabled.
+Confirm a Sim entering and leaving the pool before saving the first test.
 Read-only water/terrain discovery logs pool/curved-pool, fountain, pond and
 terrain catalogues. It does not select a tool or build. Fountain decorations
 and emitters use the ordinary catalogue and placement controls.

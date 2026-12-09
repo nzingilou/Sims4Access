@@ -612,7 +612,7 @@ def _choose_area(item, owner, level):
 
 # -------------------------------------------------------------------- actions
 
-def _checks(position, level, key, guard, exact=False):
+def _checks(position, level, key, guard, exact=False, pool_request=None):
     """Everything that can refuse before an object exists. Speaks the refusal;
     returns (item, price, need) or None."""
     item = product()
@@ -630,12 +630,20 @@ def _checks(position, level, key, guard, exact=False):
               item['name'] or _product_name(), '.'])
         return None
     need = requirement(item['id'])
+    pool_access = False
+    if pool_request is not None:
+        import tyjokr_a11y_pool_access as access
+        pool_access = exact and access.valid(pool_request, item, position, level)
+        if not pool_access:
+            _say_text('The pool ladder request changed. Nothing was bought.',
+                      'Zmienilo sie zadanie drabinki basenowej. Nic nie kupiono.')
+            return None
     # Bare ground, water, ceiling and fence objects go through here only from
     # the Build cursor's experimental placement (tyjokr_a11y_surfaces), with
     # exact=True, so the game's own placement test still decides.
     import tyjokr_a11y_surfaces as surfaces
     experimental = exact and surfaces.handles(need)
-    if need in _NEEDS and not experimental:
+    if need in _NEEDS and not experimental and not pool_access:
         _say_text(*_NEEDS[need])
         return None
     try:
@@ -659,7 +667,7 @@ def _checks(position, level, key, guard, exact=False):
         if not services.active_lot().is_position_on_lot(position):
             _say_text('That point is not on this lot.', 'Ten punkt nie należy do tej parceli.')
             return None
-        if build_buy.is_location_pool(position, level) and not (experimental and need == 'water'):
+        if build_buy.is_location_pool(position, level) and not (experimental and need == 'water') and not pool_access:
             _say_text('That point is in a pool.', 'Ten punkt jest w basenie.')
             return None
     except Exception as ex:
@@ -670,7 +678,7 @@ def _checks(position, level, key, guard, exact=False):
     return item, price, need
 
 
-def place(position, level, routing_surface, angle=0.0, exact=False, surface_id=None, chair_request=None, area=None):
+def place(position, level, routing_surface, angle=0.0, exact=False, surface_id=None, chair_request=None, area=None, pool_request=None):
     """Ctrl+Alt+Enter on the grid: ask the client to put down EA's held
     product; the object is bought and placed when it answers (a11y.buildhand).
     exact (the Build cursor): put it at position and angle as they are,
@@ -682,7 +690,9 @@ def place(position, level, routing_surface, angle=0.0, exact=False, surface_id=N
         _say_text('Still placing the last one.', 'Trwa umieszczanie poprzedniego obiektu.')
         return False
     settle_owed()
-    if _checks(position, level, key, guard=area is None, exact=exact) is None:
+    checked = (_checks(position, level, key, guard=area is None, exact=exact) if pool_request is None else
+               _checks(position, level, key, guard=area is None, exact=exact, pool_request=pool_request))
+    if checked is None:
         return False
     _pending['serial'] += 1
     serial = _pending['serial']
@@ -690,7 +700,7 @@ def place(position, level, routing_surface, angle=0.0, exact=False, surface_id=N
     if area is not None:
         args += (area,)
     _pending.update(at=now, args=args, zone=_zone_id(), product=product(),
-                    household=_household_id(), surface_id=surface_id, chair_request=chair_request)
+                    household=_household_id(), surface_id=surface_id, chair_request=chair_request, pool_request=pool_request)
     if not _drop_native_hand(serial):
         _pending['args'] = None
         _say_text('The Build tool is not answering. Nothing was bought.',
@@ -746,7 +756,9 @@ def acknowledged(serial, ok):
 
 
 def _execute(position, level, routing_surface, angle, key, exact=False, area=None):
-    checked = _checks(position, level, key, guard=False, exact=exact)
+    pool_request = _pending.get('pool_request')
+    checked = (_checks(position, level, key, guard=False, exact=exact) if pool_request is None else
+               _checks(position, level, key, guard=False, exact=exact, pool_request=pool_request))
     if checked is None:
         return False
     item, price, need = checked
@@ -797,6 +809,14 @@ def _finish(obj, item, price, need, position, level, routing_surface, angle, key
     surface = None
     surface_id = _pending.get('surface_id')
     chair_request = _pending.get('chair_request')
+    pool_request = _pending.get('pool_request')
+    if pool_request is not None:
+        import tyjokr_a11y_pool_access as access
+        if not access.validate_object(pool_request,obj,item,position,angle,level):
+            _destroy(obj)
+            _say_text('The game refused the pool ladder. Nothing was bought.',
+                      'Gra odrzucila drabinke basenowa. Nic nie kupiono.')
+            return False
     if chair_request is not None:
         import tyjokr_a11y_chair_snap as chair_snap
         found=chair_snap.validate(chair_request,obj,item,position,level)
@@ -887,6 +907,12 @@ def _finish(obj, item, price, need, position, level, routing_surface, angle, key
         _say_text('The game did not retain the chair attachment. Nothing was bought.',
                   'Gra nie zachowała przypięcia krzesła. Nic nie kupiono.')
         return False
+    if pool_request is not None:
+        if not access.validate_object(pool_request,obj,item,position,angle,level,positioned=True):
+            _destroy(obj)
+            _say_text('The ladder position was not retained. Nothing was bought.',
+                      'Pozycja drabinki nie zostala zachowana. Nic nie kupiono.')
+            return False
     if price and not _charge(price):
         _destroy(obj)
         _say_text('Payment failed, so nothing was bought.', 'Płatność nie powiodła się, więc nic nie kupiono.')
@@ -907,7 +933,13 @@ def _after_payment(obj, item, price, owner, surface, position, level, key, exact
         _quiet_log('place: placed, but recording it failed ({!r})'.format(ex))
     _quiet_log('place: placed {} {!r} for {}'.format(getattr(obj, 'id', '?'), item.get('name'), price))
     try:
-        if _pending.get('chair_request') is not None and surface is not None:
+        if _pending.get('pool_request') is not None:
+            speech.log_line('pool access: paid ladder object {}'.format(obj.id))
+            import tyjokr_a11y_pool_access as access
+            access.log_result(obj)
+            _say_text('Pool ladder placed; rotation {}. Test a Sim entering and leaving before saving.'.format(_pending['pool_request']['facing']),
+                      'Umieszczono drabinke; obrot {}. Przed zapisem sprawdz wejscie i wyjscie Sima.'.format(_pending['pool_request']['facing']))
+        elif _pending.get('chair_request') is not None and surface is not None:
             import tyjokr_a11y_chair_snap as chair_snap
             chair_snap.announce(obj,item,price,surface)
         elif exact and surface is None:

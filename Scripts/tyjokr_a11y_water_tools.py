@@ -248,14 +248,19 @@ def _start(box, choice=None):
         core.speak('Turn on experimental pool construction in accessibility settings first.'); return
     build._busy[0] = True
     def work():
+        access_next = False
         try:
             if _draw(box, choice):
-                core.post(core.speak, 'The game confirmed the rectangular pool. Press Escape to leave the Pool Tool. Add pool access and test swimming before saving.')
+                core.post(core.speak, 'The game confirmed the rectangular pool. Choose a ladder next, then test swimming before saving.')
+                access_next = True
         except Exception as exc:
             _log('stopped', box=box, reason=str(exc))
             core.post(core.speak, 'Pool construction stopped. ' + str(exc))
         finally:
             build._busy[0] = False
+        if access_next:
+            import tyjokr_a11y_pool_access as access
+            core.post(access.after_pool)
     try:
         threading.Thread(target=work, name='a11y_pool', daemon=True).start()
     except Exception:
@@ -373,6 +378,9 @@ def open_assistant():
     if not build.in_build_mode():
         core.speak('Enter Build mode first.'); return
     rows = [('Build a square or rectangular pool (experimental)', 'Choose size and position on clear flat ground. Enable pool construction in accessibility settings first.', _ask_pool),
+            ('Choose a pool ladder', 'Native pool equipment catalog. Choose a ladder, then return here to place it at an edge.', __import__('tyjokr_a11y_pool_access').choose_ladder),
+            ('Place the chosen pool ladder at an edge', 'Select a native ground-floor pool edge and access point. The game must validate the ladder before purchase.', __import__('tyjokr_a11y_pool_access').place_chosen),
+            ('Inspect pool ladder access', 'Read-only native edge and last-ladder routing evidence. Requires diagnostic logging.', __import__('tyjokr_a11y_pool_access').inspect),
             ('Inspect native water and terrain tools', 'Read-only catalogue discovery for curved pools, fountains, ponds and terrain; selects and builds nothing.', _diagnostics),
             ('Fountain decorations', 'Choose a normal catalogue object, then use the existing placement controls.', lambda: build.request_catalog('Fountain decorations', 2, 'BUYCAT_BUILD_FOUNTAIN_DECOR', 'object')),
             ('Fountain emitters', 'Native water-jet objects; the ordinary game placement validator decides where they fit.', lambda: build.request_catalog('Fountain emitters', 2, 'BUYCAT_LD_FOUNTAINEMITTER', 'object'))]
