@@ -140,6 +140,19 @@ package olympus.core
       // TS4 Access Plus catalog bridge (merged 2026-10-08): the products of the
       // last listed catalog category, and whether build errors are forwarded.
       protected var mA11yPlusProducts:Array = new Array();
+      protected var mA11ySwatches:Array = new Array();
+      protected var mA11ySwatchProduct:Object = null;
+      protected var mA11ySwatchZone:String = "";
+      protected var mA11ySwatchSerial:int = 0;
+      protected var mA11yPaletteVisits:int = 0;
+      protected var mA11yDesignPalette:DisplayObject = null;
+      protected var mA11yDesignOriginal:String = "";
+      protected var mA11yDesignZone:String = "";
+      protected var mA11yDesignSerial:int = 0;
+      protected var mA11yNewMilestoneItem:DisplayObject = null;
+      protected var mA11yNewMilestoneData:Object = null;
+      protected var mA11yNewMilestoneTitle:String = "";
+      protected var mA11yNewMilestone:Boolean = false;
       protected var mA11yWallModeSaved:int = -1;
       protected var mA11yPlusListening:Boolean = false;
       protected var mA11yFloorStepSequence:int = 0;
@@ -1729,6 +1742,7 @@ package olympus.core
                if(picked == "voice") { this.A11yGuideVoiceDialog(); }
                else if(picked == "pitch") { this.A11yGuidePitchDialog(); }
                else if(picked == "walk") { this.A11yGuideWalkDialog(); }
+               else if(picked == "appearance") { setTimeout(this.A11yGuideNativeAppearance,150); }
                else { this.A11yGuideSummary(); }
             }
             else if(step == "voice")
@@ -2236,8 +2250,26 @@ package olympus.core
          }
          labels.push(walks == null ? "Walk style: not for children" : "Walk style: " + walk);
          values.push("walk");
+           labels.push("Browse native appearance and color controls");
+           values.push("appearance");
          this.A11yGuideList("extras","Voice and walk style",
             "These are optional. Change them now, or choose Back to return to your Sim's summary. You can also change them later in Create a Sim.",labels,values);
+      }
+
+      public function A11yGuideNativeAppearance() : void
+      {
+         try
+         {
+            var root:DisplayObject = this.A11yLoadedWidget("CASCustomizer");
+            if(!this.mA11yKeyboard || this.A11yGameState() != 983016380 || !this.A11yIsLive(root))
+            { this.A11yGuideSay("The game's appearance controls are not available in this context."); this.A11yGuideExtrasDialog(); return; }
+            this.A11yGuideTraitsClose(); this.mA11yGuideState = "done";
+            this.mA11yStatusScope = root;
+            this.A11yFocusInto(root);
+            this.A11yPostToPython("a11y.mark","cas-native-appearance-scope");
+            this.A11yGuideSay("Native appearance controls. Tab and arrows browse visible categories, items and swatches; Enter uses the game's own control. Colors are approximate. Escape leaves this browsing scope.");
+         }
+         catch(e:Error) { this.A11yPostToPython("a11y.mark","cas-appearance-scope-unavailable"); this.A11yGuideExtrasDialog(); }
       }
 
       public function A11yGuideVoiceDialog() : void
@@ -3358,6 +3390,7 @@ package olympus.core
          try
          {
             if(this.A11yNotebookDetail(item) || this.A11yStaffSkill(item)) { return true; }
+            if(this.A11yAuditTextDetail(item)) { return true; }
             name = getQualifiedClassName(item);
             if(name == "widgets.Gameplay.SituationDisplay.controls::SituationGoalCellView" || name == "widgets.Gameplay.SituationDisplay.controls::SituationGoalIconContainer" || name == "widgets.Gameplay.SituationDisplay.controls::SituationMajorGoalIconContainer") { return true; }
             // Occult XP/points are not buttons. Retain one informational
@@ -3942,6 +3975,22 @@ package olympus.core
          this.A11yPostToPython("a11y.eventgoals_enc",encodeURIComponent(serial + "|" + zone + "|" + status));
       }
 
+      public function A11yPhotographyResult(camera:DisplayObject, result:Object, remaining:String) : void
+      {
+         try
+         {
+            if(camera == null || !this.A11yIsLive(camera) || camera != this.A11yLoadedWidget("SimCamera")) { return; }
+            var status:String = result != null && "tookPhoto" in result ?
+               (result["tookPhoto"] === true ? "taken" : (result["tookPhoto"] === false ? "refused" : "unknown")) : "unknown";
+            this.A11yPostToPython("a11y.mark","photography-result-" + status);
+            if(!this.mA11yKeyboard || getTimer() > this.mA11yKeyboardLease) { return; }
+            var text:String = status == "taken" ? "Photo taken." : (status == "refused" ? "The game did not take a photo." : "Photo capture result unavailable.");
+            if(remaining != null && remaining.length > 0) { text += " " + remaining; }
+            this.A11yGuideSay(text);
+         }
+         catch(e:Error) { }
+      }
+
       public function A11yPhotography(param1:Object = null) : void
       {
          try
@@ -4119,6 +4168,8 @@ package olympus.core
             if(cmd == "ping") { this.A11yPlusReply("pong"); }
             else if(cmd == "catalog" && parts.length >= 6) { this.A11yPlusCatalog(int(parts[3]),String(parts[4]),String(parts[5])); }
             else if(cmd == "select" && parts.length >= 4) { this.A11yPlusSelect(int(parts[3])); }
+            else if(cmd == "colors") { this.A11yCatalogSwatches(); }
+            else if(cmd == "design") { this.A11yDesignStart(); }
             else if(cmd == "wallsup") { this.A11yWallsUp(); }
             else if(cmd == "wallsrestore") { this.A11yWallsRestore(); }
             else if(cmd == "browse" && parts.length >= 8) { this.A11yCatalogBrowse(int(parts[3]),String(parts[4]),String(parts[5]),String(parts[6]),decodeURIComponent(String(parts[7]))); }
@@ -5172,6 +5223,7 @@ package olympus.core
                if(this.mA11yDropdownExtension != null) { this.mA11yDropdownExtension["Close"](); }
                return;
             }
+            if(this.mA11yDesignPalette != null && this.A11yDesignCancel()) { return; }
             if(this.A11yReleaseBuildCatalog()) { return; }
             if(owner == this.mA11yStatusScope)
             {
@@ -5562,6 +5614,12 @@ package olympus.core
          var text:String = "";
          try
          {
+            text = this.A11ySwatchLabel(item);
+            if(text.length > 0) { return text; }
+            text = this.A11yAuditContext(item);
+            if(text.length > 0) { return text; }
+            text = this.A11yCASItemLabel(item);
+            if(text.length > 0) { return text; }
             if(getQualifiedClassName(item) == "widgets.Gameplay.SocialMedia::SocialMediaReactionCellView")
             {
                var layout:Object = this.A11yGridLayout(this.A11yFindScrollList(item));
@@ -5603,6 +5661,392 @@ package olympus.core
          }
          catch(e:Error) { }
          return "";
+      }
+
+      // Native row data, never a renderer's recycled index used as a data index.
+      public function A11yCatalogSwatches() : void
+      {
+         try
+         {
+            if(!this.mA11yKeyboard || getTimer() > this.mA11yKeyboardLease || this.A11yWorldHudMode() != 2 || this.A11yBuildBlocked() || !this.A11yBuildProductOrdinary(this.mA11yBuildProduct))
+            { this.A11yGuideSay("Choose an object in the Build catalog first, then open its color swatches."); return; }
+            this.mA11ySwatchProduct = this.mA11yBuildProduct;
+            if(!this.A11yCatalogSwatchSafe(this.mA11ySwatchProduct))
+            { this.A11yGuideSay("This object has shaped or unknown state variants. Use its native catalog palette to preserve the shape; this shortcut changed nothing."); return; }
+            this.mA11ySwatchZone = String(CommunicationManager.CallGameService("BBGetCurrentZoneId",null,true));
+            var feedClass:Class = getDefinitionByName("widgets.BuildBuy.data.VariationDataFeed") as Class;
+            var feed:Object = new feedClass();
+            feed["LoadProductVariations"](this.mA11ySwatchProduct,false);
+            var count:int = int(feed["length"]);
+            if(count < 1 || count > 512) { this.A11yGuideSay("The game did not provide a bounded swatch list for this object."); return; }
+            this.mA11ySwatches = new Array();
+            var i:int = 0;
+            while(i < count) { this.mA11ySwatches.push(feed["RequestItemAt"](i)); i = i + 1; }
+            this.A11yBuildLog("swatches catalog count=" + count + " zone=" + this.mA11ySwatchZone);
+            this.A11ySwatchPage(0);
+         }
+         catch(e:Error) { this.A11yBuildLog("swatches error=" + e.message); this.A11yGuideSay("Color swatches unavailable. Nothing was bought."); }
+      }
+
+      public function A11yCatalogSwatchSafe(product:Object) : Boolean
+      {
+         return this.A11yBuildProductOrdinary(product) && "HasStateUsageVariants" in product && !product["HasStateUsageVariants"]();
+      }
+
+      public function A11ySwatchContext() : Boolean
+      {
+         return this.mA11yKeyboard && getTimer() <= this.mA11yKeyboardLease && this.A11yWorldHudMode() == 2 &&
+            this.mA11ySwatchZone != "0" && this.mA11ySwatchZone != "null" && this.mA11ySwatchZone != "" &&
+            this.mA11ySwatchProduct != null && this.mA11ySwatchProduct == this.mA11yBuildProduct &&
+            this.A11yCatalogSwatchSafe(this.mA11ySwatchProduct) &&
+            this.mA11ySwatchZone == String(CommunicationManager.CallGameService("BBGetCurrentZoneId",null,true));
+      }
+
+      public function A11ySwatchPage(start:int) : void
+      {
+         if(!this.A11ySwatchContext() || start < 0 || start >= this.mA11ySwatches.length) { return; }
+         var requestClass:Class = getDefinitionByName("widgets.Dialog.data.LocalRequestData") as Class;
+         var actionClass:Class = getDefinitionByName("widgets.Dialog.actions.CallbackDialogAction") as Class;
+         var containerClass:Class = getDefinitionByName("widgets.Dialog.dialogs.DialogContainer") as Class;
+         var headerClass:Class = getDefinitionByName("widgets.Dialog.headers.TitleBodyHeader") as Class;
+         var footerClass:Class = getDefinitionByName("widgets.Dialog.footers.DialogButtonFooter") as Class;
+         var wrapperClass:Class = getDefinitionByName("olympus.dialog.DialogRequest") as Class;
+         var managerClass:Object = getDefinitionByName("olympus.dialog.DialogManager");
+         var data:Object = new requestClass();
+         var container:Object = new containerClass();
+         this.mA11ySwatchSerial = this.mA11ySwatchSerial + 1;
+         var serial:int = this.mA11ySwatchSerial;
+         data["title"] = String(this.mA11ySwatchProduct["Name"]) + ": color swatches";
+         data["promptText"] = "Approximate color names; variant numbers distinguish similar swatches. Enter picks up that catalog variant, without buying it. Escape keeps the original selection.";
+         data["dialog_id"] = "A11ySwatches" + serial;
+         var i:int = start;
+         while(i < Math.min(start + 20,this.mA11ySwatches.length))
+         {
+            var label:String = this.A11ySwatchDescription(this.mA11ySwatches[i],i);
+            if(String(this.mA11ySwatches[i]["dataID"]) == String(this.mA11ySwatchProduct["resourceKey"]["instance"])) { label += ", selected"; }
+            data["actions"].push(new actionClass(this.A11ySwatchAnswer,{"serial":serial,"index":i},label));
+            i = i + 1;
+         }
+         if(start > 0) { data["actions"].push(new actionClass(this.A11ySwatchAnswer,{"serial":serial,"page":start - 20},"Previous swatches")); }
+         if(i < this.mA11ySwatches.length) { data["actions"].push(new actionClass(this.A11ySwatchAnswer,{"serial":serial,"page":i},"More swatches")); }
+         data["cancellationAction"] = new actionClass(this.A11ySwatchAnswer,{"serial":serial,"cancel":true},null);
+         container["Header"] = new headerClass(); container["Footer"] = new footerClass();
+         managerClass["RequestDialog"](new wrapperClass(container,data));
+      }
+
+      public function A11ySwatchAnswer(answer:Object) : void
+      {
+         try
+         {
+            if(answer == null || int(answer["serial"]) != this.mA11ySwatchSerial || !this.A11ySwatchContext()) { return; }
+            if("page" in answer) { this.A11ySwatchPage(int(answer["page"])); return; }
+            if(answer["cancel"] == true)
+            {
+               var original:Object = this.mA11ySwatchProduct;
+               this.mA11ySwatchSerial = this.mA11ySwatchSerial + 1;
+               this.mA11ySwatchProduct = null; this.mA11ySwatches = new Array();
+               original["Select"](null,null,0,2,int(original["stateIndex"]));
+               this.A11yBuildLog("swatches cancelled; original catalog selection requested"); return;
+            }
+            if(typeof(answer["index"]) != "number") { return; }
+            var index:int = int(answer["index"]);
+            if(index < 0 || index >= this.mA11ySwatches.length || Number(answer["index"]) != index) { return; }
+            var row:Object = this.mA11ySwatches[index];
+            var feedClass:Class = getDefinitionByName("widgets.BuildBuy.data.VariationDataFeed") as Class;
+            var feed:Object = new feedClass();
+            feed["LoadProductVariations"](this.mA11ySwatchProduct,false);
+            if(int(feed["length"]) != this.mA11ySwatches.length) { this.A11yGuideSay("The swatch list changed. Open it again."); return; }
+            var fresh:Object = feed["RequestItemAt"](index);
+            if(fresh == null || row == null || String(fresh["dataID"]) != String(row["dataID"]) || fresh["IsLocked"]() || !this.A11yCatalogSwatchSafe(fresh["productBB"]))
+            { this.A11yGuideSay("That swatch is locked or unavailable. Nothing was bought."); return; }
+            var product:Object = fresh["productBB"];
+            var stateIndex:int = int(this.mA11ySwatchProduct["stateIndex"]);
+            this.mA11ySwatchSerial = this.mA11ySwatchSerial + 1;
+            this.mA11ySwatchProduct = null; this.mA11ySwatches = new Array();
+            product["Select"](null,null,0,2,stateIndex);
+            this.A11yBuildLog("swatch selection requested variant=" + fresh["dataID"] + " state=" + stateIndex);
+            this.A11yGuideSay("Catalog swatch requested. Return to the grid and press Enter to place it; the game still validates placement and purchase.");
+         }
+         catch(e:Error) { this.A11yBuildLog("swatch answer refused=" + e.message); }
+      }
+
+      public function A11yNativePaletteFind(item:DisplayObject, depth:int = 0) : DisplayObject
+      {
+         if(item == null || !item.visible || depth > 32 || this.mA11yPaletteVisits > 4096) { return null; }
+         this.mA11yPaletteVisits = this.mA11yPaletteVisits + 1;
+         if("mcColorGrid" in item && "Show" in item && "Hide" in item)
+         {
+            var paletteClass:Class = getDefinitionByName("widgets.BuildBuy.controls.ProductVariationSelector") as Class;
+            var catalogClass:Class = getDefinitionByName("widgets.BuildBuy.ProductCatalog.controls.CatalogProductVariationSelector") as Class;
+            if(item is paletteClass && !(item is catalogClass)) { return item; }
+         }
+         var container:DisplayObjectContainer = item as DisplayObjectContainer;
+         if(container == null) { return null; }
+         var i:int = 0;
+         while(i < container.numChildren)
+         {
+            var found:DisplayObject = this.A11yNativePaletteFind(container.getChildAt(i),depth + 1);
+            if(found != null) { return found; }
+            i = i + 1;
+         }
+         return null;
+      }
+
+      public function A11yDesignStart() : void
+      {
+         try
+         {
+            if(!this.mA11yBuildControls || !this.mA11yKeyboard || getTimer() > this.mA11yKeyboardLease || this.A11yWorldHudMode() != 2 || this.A11yBuildBlocked() || !this.mA11yBuildPositionKnown || this.mA11yBuildProduct != null)
+            { this.A11yGuideSay("Cancel the held catalog object, aim the Build cursor at the furniture, then choose Recolor furniture here. Nothing was changed."); return; }
+            var bounds:Rectangle = this.A11yBuildBounds();
+            if(bounds == null || !bounds.contains(this.mA11yBuildX,this.mA11yBuildY)) { return; }
+            this.mA11yDesignSerial = this.mA11yDesignSerial + 1;
+            this.mA11yDesignZone = String(CommunicationManager.CallGameService("BBGetCurrentZoneId",null,true));
+            this.A11yBuildEnable(bounds);
+            if(!this.mA11yBuildCursor) { return; }
+            CommunicationManager.CallGameService("SetVirtualCursorPosition",{"x":this.mA11yBuildX,"y":this.mA11yBuildY},true);
+            CommunicationManager.SendUIMessage("BBToggleDesignTool",true);
+            setTimeout(this.A11yDesignUse,150,this.mA11yDesignSerial,this.mA11yBuildX,this.mA11yBuildY);
+         }
+         catch(e:Error) { this.A11yBuildLog("design start refused=" + e.message); }
+      }
+
+      public function A11yDesignUse(serial:int, x:int, y:int) : void
+      {
+         try
+         {
+            if(serial != this.mA11yDesignSerial || !this.mA11yKeyboard || getTimer() > this.mA11yKeyboardLease || this.A11yWorldHudMode() != 2 || this.A11yBuildBlocked() || this.mA11yBuildProduct != null || x != this.mA11yBuildX || y != this.mA11yBuildY || this.mA11yDesignZone != String(CommunicationManager.CallGameService("BBGetCurrentZoneId",null,true))) { return; }
+            CommunicationManager.CallGameService("BBUseDesignTool");
+            setTimeout(this.A11yDesignFocus,250,serial);
+         }
+         catch(e:Error) { this.A11yBuildLog("design use refused=" + e.message); }
+      }
+
+      public function A11yDesignFocus(serial:int) : void
+      {
+         try
+         {
+            if(serial != this.mA11yDesignSerial || !this.mA11yKeyboard || getTimer() > this.mA11yKeyboardLease || this.A11yWorldHudMode() != 2 || this.mA11yDesignZone != String(CommunicationManager.CallGameService("BBGetCurrentZoneId",null,true))) { return; }
+            this.mA11yPaletteVisits = 0;
+            var palette:DisplayObject = this.A11yNativePaletteFind(this.mTooltipsLayer.stage);
+            if(palette == null) { CommunicationManager.SendUIMessage("BBToggleDesignTool",false); this.A11yGuideSay("The game did not open a furniture color palette at that point."); return; }
+            var grid:Object = Object(palette)["mcColorGrid"];
+            var selected:Array = grid["GetSelectedIndices"]() as Array;
+            var layout:Object = grid["Grid"]["mGridLayout"];
+            var original:Object = selected != null && selected.length == 1 && layout != null ? layout["GetDataAtIndex"](int(selected[0])) : null;
+            this.mA11yDesignOriginal = original != null && original["dataID"] != null ? String(original["dataID"]) : "unavailable";
+            this.mA11yDesignPalette = palette;
+            this.A11yBuildDisable();
+            this.A11yFocusInto(palette);
+            this.A11yBuildLog("design palette opened original=" + this.mA11yDesignOriginal);
+            this.A11yGuideSay("Furniture colors. Tab or arrows read swatches without hover previews; Enter requests the native recolor. Escape cancels the design tool. Undo uses the game's history.");
+         }
+         catch(e:Error) { this.A11yBuildLog("design palette refused=" + e.message); }
+      }
+
+      public function A11yDesignCancel() : Boolean
+      {
+         if(this.mA11yDesignPalette == null) { return false; }
+         var palette:DisplayObject = this.mA11yDesignPalette;
+         this.mA11yDesignPalette = null;
+         if(!this.A11yIsLive(palette) || this.A11yWorldHudMode() != 2 || this.mA11yDesignZone != String(CommunicationManager.CallGameService("BBGetCurrentZoneId",null,true))) { return false; }
+         // Let the game cancel its own design transaction. Do not send a
+         // remembered variant ID to an implicit, possibly changed target.
+         CommunicationManager.CallGameService("BBCancelUserTool",null,true);
+         Object(palette)["Hide"]();
+         CommunicationManager.SendUIMessage("BBToggleDesignTool",false);
+         this.A11yBuildLog("design cancellation requested original=" + this.mA11yDesignOriginal);
+         this.A11yClearFocus(); this.mA11yScope = null;
+         return true;
+      }
+
+      public function A11yNativeRowData(item:DisplayObject) : Object
+      {
+         try
+         {
+            var layout:Object = this.A11yGridLayout(this.A11yFindScrollList(item));
+            if(layout == null || !("GetDataAtIndex" in layout) || !("GetCellIndexToDataIndex" in layout)) { return null; }
+            var index:int = this.A11yCellIndexOf(layout,item);
+            if(index < 0) { return null; }
+            index = int(layout["GetCellIndexToDataIndex"](index));
+            return index < 0 ? null : layout["GetDataAtIndex"](index);
+         }
+         catch(e:Error) { }
+         return null;
+      }
+
+      public function A11yApproximateColor(value:uint) : String
+      {
+         var colors:Array = [0x141414,0x515151,0x808080,0xB9BBC0,0xFFFFFF,0xF5E0B0,0xD6BB98,0xC69A6A,0x895435,0x4E2D25,0x701C32,0xBC3037,0xE8786C,0xF3A88B,0xE47C2E,0xEDCF42,0x77753D,0x9EAD91,0xA1D5B6,0x398352,0x284D38,0x40B8B8,0x207D80,0x243958,0x3E69BC,0x7FAFE0,0xBBDCEA,0x773EA2,0xAD92CE,0xDA4C91,0xEFC7D2];
+         var names:Array = ["black","dark gray","gray","silver gray","white","cream","beige","tan","brown","dark brown","burgundy","red","coral","peach","orange","yellow","olive","sage","mint","green","forest green","turquoise","teal","navy","blue","sky blue","ice blue","purple","lavender","pink","pale pink"];
+         var best:Number = Number.MAX_VALUE;
+         var choice:int = 0;
+         var i:int = 0;
+         while(i < colors.length)
+         {
+            var r:Number = ((value >> 16) & 255) - ((uint(colors[i]) >> 16) & 255);
+            var g:Number = ((value >> 8) & 255) - ((uint(colors[i]) >> 8) & 255);
+            var b:Number = (value & 255) - (uint(colors[i]) & 255);
+            var distance:Number = r*r + g*g + b*b;
+            if(distance < best) { best = distance; choice = i; }
+            i = i + 1;
+         }
+         return String(names[choice]);
+      }
+
+      public function A11ySwatchDescription(data:Object, index:int) : String
+      {
+         if(data == null) { return ""; }
+         var colors:Array = new Array();
+         var i:int = 0;
+         var text:String = "Swatch " + (index + 1);
+         if("icon" in data && data["icon"] != null && String(data["icon"]) != "0" && String(data["icon"]).length > 0)
+         { text += ", image swatch"; }
+         else if("swatchUseFlags" in data && "swatchColors" in data && data["swatchColors"] != null)
+         {
+            while(i < 3 && i < data["swatchColors"].length)
+            {
+               if(uint(data["swatchUseFlags"]) & (1 << i)) { colors.push(this.A11yApproximateColor(uint(data["swatchColors"][i]))); }
+               i = i + 1;
+            }
+            if(colors.length > 0) { text += ", approximately " + colors.join(", "); }
+         }
+         else if("color" in data && data["color"] != null)
+         { text += ", approximately " + this.A11yApproximateColor(uint(data["color"])); }
+         if("IsLocked" in data && data["IsLocked"]()) { text += ", locked. " + this.A11yGuideText(data["lockedTooltip"]); }
+         if("dataID" in data && data["dataID"] != null) { text += ", variant " + String(data["dataID"]); }
+         if("IsCustomColor" in data && data["IsCustomColor"]()) { text += ", custom adjustment"; }
+         return this.A11yNativePlain(text);
+      }
+
+      public function A11ySwatchLabel(item:DisplayObject) : String
+      {
+         try
+         {
+            var name:String = getQualifiedClassName(item);
+            if(!((name.indexOf("widgets.shared.controls::") == 0 || name.indexOf("widgets.CAS.controls::") == 0) &&
+               ((name.indexOf("ColorSwatch") >= 0 && name.indexOf("Cell") >= 0) || "mcSwatchHolder" in item ||
+                name == "widgets.shared.controls::VariationStackCellView" || name == "widgets.shared.controls::VariationThumbnailCellView"))) { return ""; }
+            var data:Object = this.A11yNativeRowData(item);
+            if(data == null) { return ""; }
+            var layout:Object = this.A11yGridLayout(this.A11yFindScrollList(item));
+            var index:int = int(layout["GetCellIndexToDataIndex"](this.A11yCellIndexOf(layout,item)));
+            var productName:String = "productBB" in data && data["productBB"] != null ? String(data["productBB"]["Name"]) : "";
+            return (productName.length > 0 ? productName + ". " : "") + this.A11ySwatchDescription(data,index) + ("Selected" in item && Object(item)["Selected"] ? ", selected" : "");
+         }
+         catch(e:Error) { }
+         return "";
+      }
+
+      public function A11yCASItemLabel(item:DisplayObject) : String
+      {
+         try
+         {
+            var name:String = getQualifiedClassName(item);
+            if(name.indexOf("widgets.CAS.") != 0 || name.indexOf("Catalog") < 0 || name.indexOf("Cell") < 0) { return ""; }
+            var data:Object = this.A11yNativeRowData(item);
+            if(data == null) { return ""; }
+            var productClass:Class = getDefinitionByName("gamedata.CAS.shared.CASCatalogProduct") as Class;
+            if(!(data is productClass)) { return ""; }
+            var title:String = this.A11yGuideText(data["title"]);
+            var description:String = this.A11yGuideText(data["description"]);
+            var text:String = title.length > 0 ? title : "Catalog item " + String(data["data_id"]);
+            if(description.length > 0 && description != title) { text += ". " + description; }
+            if(data["IsLocked"]()) { text += ", locked. " + this.A11yGuideText(data["lockedTooltip"]); }
+            if("Selected" in item && Object(item)["Selected"]) { text += ", selected"; }
+            return this.A11yNativePlain(text);
+         }
+         catch(e:Error) { }
+         return "";
+      }
+
+      public function A11yAuditContainer(item:DisplayObject) : Boolean
+      {
+         if(item == null) { return false; }
+         var name:String = getQualifiedClassName(item);
+         return name == "widgets.shared.controls.CustomScheduleEditor::CustomScheduleTimeSlotCellView" ||
+            name == "widgets.shared.controls.CustomScheduleEditor::CustomScheduleAssignmentListCellView" ||
+            name == "widgets.shared.controls.CustomScheduleEditor::CustomScheduleTimeSlotAssignmentCellView" ||
+            name == "widgets.Gameplay.SituationDisplay.controls::GetawaySituationTimeSlotCellView" ||
+            name == "widgets.Gameplay.SituationCreation.controls::BaseGetawayChallengeCellView" ||
+            name == "widgets.Gameplay.UniversityEnrollment.controls::DegreeInfoCellView" ||
+            name == "widgets.BuildBuy.VenueConfiguration.controls::UnitInfoExpandingCellView";
+      }
+
+      public function A11yAuditTextDetail(item:DisplayObject) : Boolean
+      {
+         if(!(item is TextField) || !this.A11yIsLive(item) || TextField(item).text.length == 0) { return false; }
+         var owner:DisplayObject = item.parent;
+         var depth:int = 0;
+         while(owner != null && depth < 8)
+         {
+            var name:String = getQualifiedClassName(owner);
+            if(this.A11yAuditContainer(owner) || name == "widgets.Gameplay.BillsSummary::UtilityPanel" ||
+               name == "widgets.Gameplay.UniversityEnrollment.controls::TuitionPaymentSelector") { return true; }
+            if(name.indexOf("Button") >= 0 || name.indexOf("CellView") >= 0) { return false; }
+            owner = owner.parent; depth = depth + 1;
+         }
+         return false;
+      }
+
+      public function A11yAuditContext(item:DisplayObject) : String
+      {
+         if(item != null && getQualifiedClassName(item) == "widgets.General.SaveLoadMenu.controls::RecoverySlotCellView")
+         { return String(Object(item)["txtSlotName"]["text"]) + ", " + String(Object(item)["txtHouseholdName"]["text"]) + ", " + String(Object(item)["txtTimestamp"]["text"]); }
+         var owner:DisplayObject = item == null ? null : item.parent;
+         if(owner == null) { return ""; }
+         var name:String = getQualifiedClassName(owner);
+         if(item is TextField && name == "widgets.Gameplay.BillsSummary::UtilityPanel" && Object(owner)["txtLabel"] != item)
+         { return String(Object(owner)["txtLabel"]["text"]) + ": " + TextField(item).text; }
+         if(name == "widgets.General.SaveLoadMenu.controls::RecoverySlotCellView" &&
+            (("btnRecover" in owner && Object(owner)["btnRecover"] == item) || ("btnDelete" in owner && Object(owner)["btnDelete"] == item)))
+         {
+            var texts:Array = new Array();
+            this.A11yCollectText(item,texts,0,true);
+            var result:String = this.A11yJoinedText(item);
+            return result + ". " + String(Object(owner)["txtSlotName"]["text"]) + ", " + String(Object(owner)["txtHouseholdName"]["text"]) + ", " + String(Object(owner)["txtTimestamp"]["text"]);
+         }
+         var optionOwner:DisplayObject = owner;
+         var optionDepth:int = 0;
+         while(optionOwner != null && optionDepth < 6 && getQualifiedClassName(optionOwner) != "widgets.CAS.AgeGender::GenderOptionClip")
+         { optionOwner = optionOwner.parent; optionDepth = optionDepth + 1; }
+         if(optionOwner != null && getQualifiedClassName(optionOwner) == "widgets.CAS.AgeGender::GenderOptionClip")
+         {
+            return String(Object(optionOwner)["txtOptionName"]["text"]) + ": " + this.A11yJoinedText(item);
+         }
+         return "";
+      }
+
+      public function A11yMilestoneSnapshot(item:DisplayObject) : void
+      {
+         this.mA11yNewMilestoneItem = item;
+         this.mA11yNewMilestoneData = this.A11yNativeRowData(item);
+         this.mA11yNewMilestoneTitle = String(Object(item)["txtMilestoneTitle"]["text"]);
+         this.mA11yNewMilestone = this.A11yIsLive(Object(item)["mcNewMilestoneBadge"] as DisplayObject);
+      }
+
+      public function A11yMilestoneReadback(item:DisplayObject, parts:Array) : void
+      {
+         if(item != this.mA11yNewMilestoneItem || !this.mA11yNewMilestone ||
+            this.mA11yNewMilestoneTitle != String(Object(item)["txtMilestoneTitle"]["text"]) ||
+            (this.mA11yNewMilestoneData != null && this.A11yNativeRowData(item) != this.mA11yNewMilestoneData)) { return; }
+         parts.push("999997|0|New");
+      }
+
+      public function A11yPickerReadbackRoot(item:DisplayObject) : Boolean
+      {
+         if(item == null) { return false; }
+         var name:String = getQualifiedClassName(item);
+         return name.indexOf("widgets.Pickers::Pickers") == 0 && name.substr(name.length - 4) == "Main";
+      }
+
+      public function A11yPickerReadbackCell(item:DisplayObject) : Boolean
+      {
+         if(item == null || !("Selected" in item) || !this.A11yIsLive(item)) { return false; }
+         var name:String = getQualifiedClassName(item);
+         if(name.indexOf("widgets.Pickers.controls.") != 0 || name.indexOf("Purchase") >= 0) { return false; }
+         var layout:Object = this.A11yGridLayout(this.A11yFindScrollList(item));
+         return this.A11yPickerReadbackRoot(this.mA11yActiveModalRoot) && layout != null && getQualifiedClassName(layout) == "olympus.layout::SelectableRecyclingGridLayout";
       }
 
       public function A11yCollectFocusables(param1:DisplayObject, param2:Array, param3:int) : void
@@ -5713,6 +6157,8 @@ package olympus.core
             return;
          }
          if(_loc7_ == "widgets.shared.controls.Scenarios::ScenarioCardCellView") { childActions = []; }
+         else if(_loc7_ == "widgets.General.SaveLoadMenu.controls::RecoverySlotCellView") { childActions = ["btnRecover","btnDelete"]; }
+         else if(_loc7_ == "widgets.Pickers.controls.EditOutfitPicker::EditOutfitPickerCellView") { childActions = ["btnEditOutfit","btnRemoveOutfit"]; }
          else if(this.A11yOccultPower(param1)) { childActions = ["btnMinus"]; }
          else if(_loc7_ == "widgets.Gameplay.SimInfoHUD.CareerPanel::SmallBusinessCareerInfoCellView") { childActions = ["btnCancel"]; }
          else if(_loc7_ == "widgets.Gameplay.BusinessSummary.controls::StaffReportCellView") { childActions = ["mcSkill1","mcSkill2","mcSkill3"]; }
@@ -6118,6 +6564,13 @@ package olympus.core
             if(param1 != param2 && param1 != null) { this.HideTooltips(true); }
             param1 = this.A11yHoverProxy(param1);
             param2 = this.A11yHoverProxy(param2);
+            // Keyboard color browsing is read-only. Native CLICK still
+            // commits through the palette; no hover-driven object swaps.
+            if(this.mA11yDesignPalette != null)
+            {
+               if(param1 != null && this.A11yIsInside(param1,this.mA11yDesignPalette)) { param1 = null; }
+               if(param2 != null && this.A11yIsInside(param2,this.mA11yDesignPalette)) { param2 = null; }
+            }
             if(param1 != null && param1 != param2 && !(param2 != null && param1 is DisplayObjectContainer && DisplayObjectContainer(param1).contains(param2)))
             {
                // Moving into a row's Remove button must not hide it.
@@ -6448,6 +6901,8 @@ package olympus.core
                this.mA11yListMemory[this.mA11yLogicalList] = this.mA11yLogicalIndex;
             }
             this.A11yRevealControl(param1);
+            this.mA11yNewMilestoneItem = null;
+            if(param1 != null && getQualifiedClassName(param1) == "widgets.Gameplay.LifetimeMilestones.controls::LifetimeMilestonesCellView") { this.A11yMilestoneSnapshot(param1); }
             this.A11yFocusHover(this.mA11yFocused,param1);
             this.A11yWatchFocused(this.mA11yFocused,param1);
             this.mA11yFocused = param1;
@@ -6633,7 +7088,7 @@ package olympus.core
                kind = "dialog";
                this.A11yIntroText(this.mA11yScope,intro);
             }
-            else if(this.mA11yScope != null && (getQualifiedClassName(this.mA11yScope).indexOf("HolidaySettingsMain") >= 0 || getQualifiedClassName(this.mA11yScope).indexOf("PickersMain") >= 0 || getQualifiedClassName(this.mA11yScope) == "widgets.GameEntry.RentalPanel::GERentalPanelMain" || getQualifiedClassName(this.mA11yScope) == "widgets.CAS.Stories::CASStoriesDialog" || getQualifiedClassName(this.mA11yScope) == "widgets.GameEntry.WorldSelection.SeasonSelect::SeasonSelectContainer"))
+            else if(this.mA11yScope != null && (getQualifiedClassName(this.mA11yScope).indexOf("HolidaySettingsMain") >= 0 || (getQualifiedClassName(this.mA11yScope).indexOf("widgets.Pickers::Pickers") == 0 && this.A11yPickerReadbackRoot(this.mA11yScope)) || getQualifiedClassName(this.mA11yScope) == "widgets.GameEntry.RentalPanel::GERentalPanelMain" || getQualifiedClassName(this.mA11yScope) == "widgets.CAS.Stories::CASStoriesDialog" || getQualifiedClassName(this.mA11yScope) == "widgets.GameEntry.WorldSelection.SeasonSelect::SeasonSelectContainer"))
             {
                kind = "dialog";
                this.A11yIntroText(this.mA11yScope,intro);
@@ -7316,6 +7771,7 @@ package olympus.core
       public function A11yCompositeRow(item:DisplayObject) : Boolean
       {
          if(item == null) { return false; }
+         if(this.A11yAuditContainer(item)) { return true; }
          if(getQualifiedClassName(item) == "widgets.Gameplay.Notebook.controls::ExpandableCellView" || getQualifiedClassName(item) == "widgets.Gameplay.Notebook.controls::ExpandableSingleCellView" || getQualifiedClassName(item) == "widgets.Gameplay.Notebook.controls::ExpandableSecretScandalCellView" || getQualifiedClassName(item) == "widgets.Gameplay.SimInfoHUD.CareerPanel::SmallBusinessCareerCellView") { return true; }
          if(getQualifiedClassName(item) == "widgets.shared.controls.Scenarios::ScenarioDisplayGroupCellView" || getQualifiedClassName(item) == "widgets.Gameplay.SimInfoHUD.HouseholdInfoVenuePanel.RentalUnit::RentalUnitRegionCellView" || getQualifiedClassName(item) == "widgets.Gameplay.SimInfoHUD.HouseholdInfoVenuePanel.RentalUnit::RentalUnitLotCellView") { return true; }
          // Native restaurant courses are headings plus a nested dish grid.
@@ -8531,6 +8987,10 @@ package olympus.core
                return;
             }
             var readClass:String = getQualifiedClassName(_loc2_);
+            if(this.mA11yDesignPalette != null && this.A11yIsInside(_loc2_,this.mA11yDesignPalette) &&
+               (this.A11yWorldHudMode() != 2 || this.mA11yDesignZone != String(CommunicationManager.CallGameService("BBGetCurrentZoneId",null,true)))) { return; }
+            if(readClass == "widgets.General.SaveLoadMenu.controls::RecoverySlotCellView")
+            { this.A11yAnnounceDisplay(_loc2_,"a11y.focus_enc",true); return; }
             if(readClass == "widgets.Gameplay.SimInfoHUD.CareerPanel::SmallBusinessCareerInfoCellView" || readClass == "widgets.Gameplay.BusinessSummary.controls::StaffReportCellView")
             { this.A11yAnnounceDisplay(_loc2_,"a11y.focus_enc",true); return; }
             if(readClass == "widgets.shared.controls.Scenarios::ScenarioCardListItemCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaFriendCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaFeedCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaMessageDMCellView" || readClass == "widgets.Gameplay.SocialMedia::SocialMediaReactionCellView" || readClass == "widgets.Gameplay.SituationDisplay.controls::SituationGoalCellView" || readClass == "widgets.Gameplay.SituationDisplay.controls::SituationGoalIconContainer" || readClass == "widgets.Gameplay.SituationDisplay.controls::SituationMajorGoalIconContainer")
@@ -8555,9 +9015,13 @@ package olympus.core
             this.A11ySafeDispatch(_loc2_,MouseEvent.MOUSE_DOWN);
             this.A11ySafeDispatch(_loc2_,MouseEvent.MOUSE_UP);
             this.A11ySafeDispatch(_loc2_,MouseEvent.CLICK);
+            if(this.mA11yDesignPalette != null && this.A11yIsInside(_loc2_,this.mA11yDesignPalette))
+            { this.mA11yDesignPalette = null; this.A11yBuildLog("native furniture recolor requested"); }
             // A toggled picker row reads its new state through the existing
             // settled reread (no new listener); EA applies the toggle this frame.
             if(this.A11yPickerToggleCell(_loc2_)) { this.mA11yFocusPending = _loc2_; this.mA11yFocusDue = getTimer() + 150; }
+            else if(readClass.indexOf("ColorSwatch") >= 0 || readClass.indexOf("VariationStackCellView") >= 0 || readClass.indexOf("VariationThumbnailCellView") >= 0 ||
+               (readClass.indexOf("widgets.Pickers.controls.") == 0 && readClass.indexOf("Purchase") < 0 && this.A11yPickerReadbackCell(_loc2_))) { this.mA11yFocusPending = _loc2_; this.mA11yFocusDue = getTimer() + 150; }
             else if(getQualifiedClassName(_loc2_) == "widgets.Gameplay.SimCamera.controls::CameraFilterCellView" || getQualifiedClassName(_loc2_) == "widgets.Gameplay.SituationCreation.controls::LocationCellView") { this.mA11yFocusPending = _loc2_; this.mA11yFocusDue = getTimer() + 150; }
             this.mA11yActivating = false;
             this.mA11yList = null;
@@ -8813,6 +9277,8 @@ package olympus.core
             {
                return Object(param1)["Selected"] == true ? "checked" : "unchecked";
             }
+            if(_loc2_.indexOf("widgets.Pickers.controls.") == 0 && _loc2_.indexOf("Purchase") < 0 && this.A11yPickerReadbackCell(param1)) { return Object(param1)["Selected"] == true ? "checked" : "unchecked"; }
+            if(_loc2_.indexOf("RadioButton") >= 0 && "Selected" in param1) { return Object(param1)["Selected"] == true ? "selected" : "not selected"; }
             if(_loc2_.indexOf("Checkbox") >= 0 || _loc2_ == "widgets.OptionsMenu::LeftLabelCheckBox")
             {
                _loc5_ = param1;
@@ -9251,6 +9717,7 @@ package olympus.core
             }
 
             this.A11yScenarioText(param1,_loc2_);
+            if(param1 != null && param1 == this.mA11yNewMilestoneItem && (param6 == "a11y.widget_enc" || param6 == "a11y.focus_enc")) { this.A11yMilestoneReadback(param1,_loc2_); }
             if(param6 == "a11y.widget_enc" || param6 == "a11y.focus_enc")
             {
                var auditedLabel:String = this.A11yAuditedLabel(param1);

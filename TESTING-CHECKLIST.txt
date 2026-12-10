@@ -1,0 +1,46 @@
+TS4 Access — quick testing checklist
+
+Use a spare save or Save As first. If something fails, enable a11y.log on,
+repeat that one action, then tell me what you heard and what happened.
+
+1. Pool and ladder
+   Enable experimental pool construction in Accessibility settings.
+   Alt+B > Water and terrain assistant: try a small rectangular pool, for
+   example 4 by 6 metres, on clear flat ground. Confirm the size/position.
+   Choose a ladder, reopen the water assistant, then Place the chosen pool
+   ladder at an edge. Check water/dry-side and rotation announcements.
+   Have a Sim enter, swim and leave. Try placement at an invalid spot too:
+   it should refuse rather than buy an invalid ladder.
+
+2. Color before buying
+   Choose a sofa or lamp in the catalog. Alt+B > Color swatches for the
+   held catalog object. Read a few choices and the selected variant.
+   Escape should keep the original selection without spending money.
+   Reopen, choose another swatch, then place it normally from the grid.
+   The color name is approximate; variant numbers distinguish similar ones.
+
+3. Recolor existing furniture
+   Cancel the held catalog object. Aim the Build cursor at a sofa or lamp.
+   Alt+B > Recolor furniture here. Verify the palette names the intended
+   object. Tab/arrows should read colors without changing it by hover.
+   Escape should cancel without a recolor. Reopen, choose a color with
+   Enter, then try the game's Undo. This native palette route needs testing.
+
+4. Create a Sim
+   In the guide, browse a few traits and check their descriptions.
+   Voice and walk style (optional) > Browse native appearance and color
+   controls: try the visible stock categories/items/swatches and Escape.
+   Check native item/option names and selected states where available.
+   This is a candidate browsing route, not a fully automated wardrobe editor.
+   If it cannot reach controls, report the announcement; do not fight a stuck
+   screen. The main CAS screen itself has not been replaced.
+
+5. Photo, if convenient
+   Take an ordinary in-game photo or selfie. Ctrl+Alt+H > Panels > Photography
+   controls reaches the native shutter. One Enter should take one picture,
+   announce the actual result and remaining count. Try a second shot and exit.
+
+6. Quick regression check
+   In Live mode, open a scanner item with Enter. Open Needs or Simology and
+   move around. If convenient, open a purchase picker and change quantity
+   before confirming. Navigation should not buy, delete or select twice.

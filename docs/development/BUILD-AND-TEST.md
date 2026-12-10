@@ -22,7 +22,7 @@ Successful runs write a timestamped `build/devkit-*` candidate and a new `dist/<
 - `TS4_Access_Compatibility_UICheats_<date>.zip`: optional late-loading compatibility package and its installation note.
 - `RELEASE-MANIFEST.json`: hashes of all staged packages and files.
 
-No cfg is in a player ZIP. No personal settings or logs are copied. The release transform sets the build logging switch off and strips workstation paths from Python code objects. All 25 Python modules, including the ctypes subpackage, are compared against a fresh compile of the frozen sources. ZIP timestamps can differ even when executable contents match; compare manifest/package/member hashes or code objects appropriately.
+No cfg is in a player ZIP. No personal settings or logs are copied. The release transform sets the build logging switch off and strips workstation paths from Python code objects. All shipped Python modules, including the ctypes subpackage, are compared against a fresh compile of the frozen sources. ZIP timestamps can differ even when executable contents match; compare manifest/package/member hashes or code objects appropriately.
 
 Read `build/v10-checks.json`: **passed must be true AND input_stable must be true**. Inspect each failure log. The runner's total counts include repeated imported checks; a large count is not evidence all tests passed. Test counts will grow with legitimate coverage. A skipped game-import suite because TS4_INSTALL is wrong is not an adequate substitute for testing game imports; doctor requires the game archives first.
 

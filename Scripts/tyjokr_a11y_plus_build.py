@@ -1384,6 +1384,10 @@ def open_menu():
     import tyjokr_a11y_house_workflow as workflow, tyjokr_a11y_detached as detached, tyjokr_a11y_basement as basement
     import tyjokr_a11y_roof_tools as roofs, tyjokr_a11y_lot_grid as lot_grid, tyjokr_a11y_house_planner as planner
     rows = [
+        ("Color swatches for the held catalog object", "Named approximate colors and stable variants; choosing picks up a variant without buying it.",
+         lambda: core.post(_send_ui, 'A11y|plus|colors')),
+        ("Recolor furniture here", "Cancel the held catalog item first. Aim at existing furniture, then open the game's native design palette.",
+         lambda: core.post(_send_ui, 'A11y|plus|design')),
         ("Water and terrain assistant", "Experimental square/rectangular pools, fountain objects and read-only terrain-tool discovery.",
          __import__('tyjokr_a11y_water_tools').open_assistant),
         ("Build my house", "Ready-made or custom layouts, stories, basement and individual room names.", workflow.open_builder),

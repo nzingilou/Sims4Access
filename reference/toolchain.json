@@ -88,7 +88,8 @@
   "prism/LICENSES/nvdaController/lgpl-2.1.txt": "30db0e56ab6acae4e198d348d348935d60a9db468420339e922e1720b34a4b9f",
   "prism/LICENSES/nvgt/LICENSE.md": "c3f9771cadda97d53e0a1cc22565d5f48502968e863ab25ea77e46e0e505b215",
   "prism/LICENSES/prism/mpl-2.0.txt": "6ac0afba190f0aa30f9de97e8ae7ac5a1a6b7c3df42dbed92c13a096efcfa505",
-  "prism/LICENSES/simdutf/apache-2.0.txt": "850a7c05a1f9b8a354186d0be102432ef7bb9fec1b86a20914abf933cdcbaa91"
+  "prism/LICENSES/simdutf/apache-2.0.txt": "850a7c05a1f9b8a354186d0be102432ef7bb9fec1b86a20914abf933cdcbaa91",
+  "flash/work-1.130.60/gfx/ea_SimCamera.swf": "4f63485a3be569e18d441c1ef8708f3b3c3a2fe1fa3983aac4944b255c04b72d"
  },
  "ffdec_files": {
   "ffdec.jar": "090ab695053ad94cba6408574c7d7eea20ec60b6ae789ee6056a23f45106762f",

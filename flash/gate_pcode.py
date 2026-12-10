@@ -1,4 +1,4 @@
-"""Bytecode fidelity gate for every movie build_ui_package.py ships (25).
+"""Bytecode fidelity gate for every movie build_ui_package.py ships (26).
 
 rebuild_all.ps1 only checks that output starts with the bytes 'GFX', which a
 semantically broken movie passes. The AS3 export also round-trips looking

@@ -153,7 +153,7 @@ function manager(root) {
     },
   };
   for (const name of ['A11yIsFocusable', 'A11ySaveChoice', 'A11yCASNameLabel', 'A11ySemanticTarget', 'A11yTextDecoration',
-    'A11yKeyboardDecoration', 'A11yDialogCloseButton', 'A11yInformational', 'A11yCompositeRow', 'A11yActionProxy',
+    'A11yKeyboardDecoration', 'A11yDialogCloseButton', 'A11yInformational', 'A11yCompositeRow', 'A11yActionProxy', 'A11yAuditContainer', 'A11yAuditTextDetail', 'A11yPickerReadbackCell', 'A11yPickerReadbackRoot',
     'A11yCollectFocusables', 'A11ySortBounds', 'A11ySortFocusables', 'A11yIsLive', 'A11yIsInside', 'A11yGridLayout',
     'A11yFindScrollList', 'A11yCellIndexOf', 'A11yPickerToggleCell', 'A11yFocusCell', 'A11yActivate', 'A11yInventoryMenu',
     'A11yTabMove', 'A11yStepInList', 'A11yIndexScroll', 'A11yEnterNestedList']) {

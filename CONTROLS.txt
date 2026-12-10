@@ -485,3 +485,17 @@ Log patient presentation is read-only research and requires a11y.log on.
 POOL TOOL CHOICE
 After entering size and position, choose the game's rectangular Pool Tool,
 then confirm. Custom Pool Tool is for a different outline workflow.
+
+COLORS AND AUDIT CONTROLS
+Alt+B > Color swatches for the held catalog object: named approximate colors,
+selected/locked state and stable variant IDs. Choosing picks up a variant;
+normal grid placement and game validation still apply. Escape keeps the original.
+Shaped/stateful catalog items use the native palette; the shortcut refuses them.
+Alt+B > Recolor furniture here: cancel any held item, aim the Build cursor at
+existing furniture, then open its native design palette. Tab/arrows read without
+hover previews; Enter uses the native recolor, Escape cancels. Game Undo applies.
+Guided CAS > Voice and walk style (optional) > Browse native appearance and
+color controls: candidate browsing of the visible stock CAS widget, not a
+replacement main CAS screen. New controls retain their native actions.
+Photography controls announce the actual capture response and remaining-photo
+text. TESTING-CHECKLIST.txt covers the main new workflows.

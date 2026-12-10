@@ -8,12 +8,12 @@ Tool versions, environment variables and install steps are in [BUILD-DEPENDENCIE
 
 The Sims 4 UI is made of Scaleform GFx movies written in ActionScript 3. They live in `<game>\Data\Client\UI.package` as resource type `0x62ECC59A`. Each resource's instance number is the FNV-1 64-bit hash of the movie name in lowercase. TS4 Access ships two override packages:
 
-- **Main UI package:** 25 whole movies. The list is `MOVIES` in `flash/build_ui_package.py`.
+- **Main UI package:** 26 whole movies. The list is `MOVIES` in `flash/build_ui_package.py`.
 - **UI Cheats compatibility package:** 6 whole movies. The list is `MOVIES` in `flash/build_compat_package.py`.
 
 Canonical sources (edit these):
 
-- `flash/TooltipManager_patched.as`. It is one template for `olympus.core.TooltipManager`. Most of the keyboard, focus and narration logic lives here, and it is compiled into 23 of the 25 movies.
+- `flash/TooltipManager_patched.as`. It is one template for `olympus.core.TooltipManager`. Most of the keyboard, focus and narration logic lives here, and it is compiled into 24 of the 26 movies.
 - `flash/extra-classes/*.as`. Each file replaces one EA class wholesale: EA's decompiled class body plus our additions.
 
 The `.py` and `.ps1` files under `flash/` are the canonical build recipes. The following inputs and generated outputs are not places to edit feature code:
@@ -75,7 +75,7 @@ The gate compares opcode counts, not every instruction's order or operands. Pass
 
 ## 4. Rules that prevent native crashes
 
-- **Never reference a class that the movie cannot resolve.** This covers imports, type annotations, `is` or `as`, `new`, and static calls. The AVM resolves class references when it verifies a method, before any `try`/`catch` inside that method can run, so the crash is native and uncatchable. The template is compiled into 23 different movies, so every class it names must exist in all of them. For anything that exists only sometimes, do one of two things:
+- **Never reference a class that the movie cannot resolve.** This covers imports, type annotations, `is` or `as`, `new`, and static calls. The AVM resolves class references when it verifies a method, before any `try`/`catch` inside that method can run, so the crash is native and uncatchable. The template is compiled into 24 different movies, so every class it names must exist in all of them. For anything that exists only sometimes, do one of two things:
   - Duck-type it, e.g. `obj["IncreaseAmount"]`. `PurchasePickerCellView` is deliberately never imported.
   - Or resolve it with `getDefinitionByName` inside `try`/`catch`. `A11yAttachUiCheats` in `TimeControlsMain.as` finds UI Cheats' class this way, so the movie works with or without UI Cheats installed.
 - **Do not ship CASCustomizer.** Any FFDec-rebuilt `CASCustomizer` crashed the client on CAS load, even when none of our code ran. A marker posted at the end of `Initialize` never fired in either attempt. At tag level the only difference from EA's movie is the bytecode block. The entry stays commented out in `rebuild_all.ps1` and absent from `MOVIES`. `extra-classes/CASCustomizerMain.as` is kept only as reference source. CAS work is out of scope for this kit.

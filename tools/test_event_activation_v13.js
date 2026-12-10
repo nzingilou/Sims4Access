@@ -109,7 +109,7 @@ test('Checkbox state reads Selected on toggle cells before the Checkbox class pa
 test('Activation schedules the settled reread for a toggled picker row',()=>{
  const activate=body('A11yActivate').text;
  const click=activate.indexOf('this.A11ySafeDispatch(_loc2_,MouseEvent.CLICK);');
- const after=activate.slice(click,click+500);
+ const after=activate.slice(click);
  assert(/if\(this\.A11yPickerToggleCell\(_loc2_\)\)\s*\{\s*this\.mA11yFocusPending = _loc2_;\s*this\.mA11yFocusDue = getTimer\(\) \+ 150;\s*\}/.test(after),'settled reread scheduled after the click');
 });
 const detailBody=body('A11yChoiceDescription');

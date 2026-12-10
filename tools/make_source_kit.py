@@ -299,7 +299,7 @@ def main():
     for name in movie_map(ROOT / 'flash/build_compat_package.py'):
         copy(ROOT / 'flash/uicheats-base' / ('uic_' + name + '.swf'))
     (kit / 'flash' / WORK / 'SOURCE.txt').write_text(
-        'EA UI originals for game {}, used by the reviewed 25-movie baseline.\n'
+        'EA UI originals for game {}, used by the reviewed main-UI baseline.\n'
         'Private development inputs. Source is the game Data/Client/UI.package.\n'
         'See reference/toolchain.json for exact hashes.\n'.format(GAME_VERSION), encoding='utf-8')
     (kit / 'flash/uicheats-base/SOURCE.txt').write_text(

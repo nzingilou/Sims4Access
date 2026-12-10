@@ -15,7 +15,7 @@ function method(name,ctx){
 let checks=0;
 const ctx={getQualifiedClassName:o=>o.cls||'Object',Object:Object};
 const composite=method('A11yCompositeRow',ctx);
-const ui={mA11ySimplifiedMenus:false,A11ySimplifiedActive:()=>false};
+const ui={mA11ySimplifiedMenus:false,A11ySimplifiedActive:()=>false,A11yAuditContainer:method('A11yAuditContainer',ctx)};
 assert.strictEqual(composite.call(ui,{cls:'widgets.Gameplay.BusinessEmployeeManagement.controls::EmployeeGroupCellView'}),true,'group is a container');checks++;
 assert.strictEqual(composite.call(ui,{cls:'widgets.Gameplay.BusinessEmployeeManagement.controls::EmployeeCellView'}),false,'a Sim cell is a stop');checks++;
 const collect=source.slice(source.indexOf('public function A11yCollectFocusables'),source.indexOf('public function A11yCollectFocusables')+12000);

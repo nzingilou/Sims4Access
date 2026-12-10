@@ -243,20 +243,20 @@ function atReady(over){const t=started(over);press(t,'Keep this name');press(t,'
  assert.strictEqual(t.calls.filter(x=>x[0]==='lotData').length,asked,'each lot is refreshed once');checks++;}
 // Optional voice and walk style, from the summary.
 {const t=atReady();press(t,'Back');assert.strictEqual(last(t).title,'Your Sim');press(t,'Voice and walk style (optional)');
- assert.strictEqual(last(t).title,'Voice and walk style');same(labels(t),['Voice: Sweet','Voice pitch','Walk style: Default','Back']);
+ assert.strictEqual(last(t).title,'Voice and walk style');same(labels(t),['Voice: Sweet','Voice pitch','Walk style: Default','Browse native appearance and color controls','Back']);
  press(t,'Voice: Sweet');same(labels(t),['Sweet (now)','Melodic','Lilted','Back']);same(t.calls.find(x=>x[0]==='voices'),['voices',1,ADULT]);
  press(t,'Melodic');same(t.calls.filter(x=>x[0]==='voice'),[['voice',1]],'0-based voice index, as the voice buttons send');
  same(labels(t),['Sweet','Melodic (now)','Lilted','Back'],'stays open to try others');press(t,'Back');
  press(t,'Voice pitch');same(labels(t),['Lowest','Lower','Middle (now)','Higher','Highest','Back']);press(t,'Highest');
  same(t.calls.filter(x=>x[0]==='pitch'),[['pitch',2,true]],'top of the Melodic range, as a finished slider drag');same(labels(t),['Lowest','Lower','Middle','Higher','Highest (now)','Back']);press(t,'Back');
  press(t,'Walk style: Default');same(labels(t),['Default (now)','Swagger','Back']);press(t,'Swagger');same(t.calls.filter(x=>x[0]==='walk'),[['walk','w2']]);
- press(t,'Back');same(labels(t),['Voice: Melodic','Voice pitch','Walk style: Swagger','Back']);press(t,'Back');assert.strictEqual(last(t).title,'Your Sim','Back returns to the summary');
+ press(t,'Back');same(labels(t),['Voice: Melodic','Voice pitch','Walk style: Swagger','Browse native appearance and color controls','Back']);press(t,'Back');assert.strictEqual(last(t).title,'Your Sim','Back returns to the summary');
  press(t,'Done');assert.strictEqual(last(t).title,'Your Sim is ready','the extras never block Done');checks++;}
-{const t=atReady({age:4});press(t,'Back');press(t,'Voice and walk style (optional)');same(labels(t),['Voice: Sweet','Voice pitch','Walk style: not for children','Back']);
+{const t=atReady({age:4});press(t,'Back');press(t,'Voice and walk style (optional)');same(labels(t),['Voice: Sweet','Voice pitch','Walk style: not for children','Browse native appearance and color controls','Back']);
  press(t,'Walk style: not for children');same(labels(t),['Back']);press(t,'Back');assert.strictEqual(last(t).title,'Voice and walk style');checks++;}
 {const t=world();t.tick();t.tick(1100);t.w.cas=false;t.tick();assert.strictEqual(t.tm.mA11yGuideState,'','leaving CAS resets the guide');checks++;}
 assert(/this\.A11yGuideFrame\(\);\r?\n\s*try\r?\n\s*\{\r?\n\s*var hudMode:int = this\.A11yWorldHudMode\(\);/.test(source),'checked every frame');checks++;
 const added=source.slice(source.indexOf('// BEGIN A11Y GUIDED NEW GAME'),source.indexOf('// END A11Y GUIDED NEW GAME'));
 assert(!/\+\+|--/.test(added),'no increment operators');
-assert(!/MessageListener\([^)]*,this\)/.test(added),'listeners by name: TooltipManager is not a DisplayObject (live 2026-10-13, Error #1034)');assert(!/CASCustomizer|TextDialogInput/.test(added),'no CASCustomizer, no dialog text boxes');checks++;
+assert(!/MessageListener\([^)]*,this\)/.test(added),'listeners by name: TooltipManager is not a DisplayObject (live 2026-10-13, Error #1034)');assert(!/new[^;\n]*CASCustomizer|TextDialogInput/.test(added),'no main-CAS construction or dialog text boxes; reading the existing stock widget is allowed');checks++;
 console.log(checks+' guided new game checks passed');

@@ -163,7 +163,7 @@ test('save choices use native Load metadata and leave Save As and original mode 
 });
 test('Options button bar is traversed into categories only in simplified mode',()=>{
   const composite=method('A11yCompositeRow'),bar={kind:'scaleform.clik.controls::ButtonBar'};
-  const ctx={mA11ySimplifiedMenus:true,A11ySimplifiedActive:()=>true};
+  const ctx={mA11ySimplifiedMenus:true,A11ySimplifiedActive:()=>true,A11yAuditContainer:method('A11yAuditContainer')};
   assert.equal(composite.call(ctx,bar),true);ctx.mA11ySimplifiedMenus=false;assert.equal(composite.call(ctx,bar),false);
   ctx.mA11ySimplifiedMenus=true;ctx.A11ySimplifiedActive=()=>false;assert.equal(composite.call(ctx,bar),false);
 });

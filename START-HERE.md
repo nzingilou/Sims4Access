@@ -46,7 +46,7 @@ For ActionScript, UI behavior, or Flash build-recipe changes:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Dev.ps1 build
 ```
 
-The full build takes longer. It compiles the Java helpers, builds all 25 main and 6 compatibility movies, runs both bytecode gates, verifies movie contents, runs the source checks, and makes the paired test ZIPs. Build only one copy at a time. Neither command installs or publishes anything. See [testing and packaging](docs/development/BUILD-AND-TEST.md) before copying files into Mods.
+The full build takes longer. It compiles the Java helpers, builds all 26 main and 6 compatibility movies, runs both bytecode gates, verifies movie contents, runs the source checks, and makes the paired test ZIPs. Build only one copy at a time. Neither command installs or publishes anything. See [testing and packaging](docs/development/BUILD-AND-TEST.md) before copying files into Mods.
 
 ## Send changes back
 

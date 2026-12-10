@@ -1,5 +1,7 @@
 # Maintainer audit review — 10 December 2026
 
+Subsequent implementation: [audit controls and colors](../changes/audit-controls-colors-20261210.md) addresses the verified control/readout findings, swatches, the native appearance browsing entry and camera outcomes. The table below retains the original research assessment.
+
 Reviewed `TS4-Access-Audit-Findings.md` against the current 1.130.60.1030 source and the pinned native UI. This review adds no runtime behavior. The pool/UI candidate already implements the concrete Notebook, occult-minus, Social Bunny, career, staff-skill and guided-trait findings documented in `ui-audit-followups-20261209.md`.
 
 | Area | Current evidence | Concrete next step |

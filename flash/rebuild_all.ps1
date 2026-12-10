@@ -70,6 +70,7 @@ $movies = [ordered]@{
     # (checked against all 258 movies), and it disables mouse on its own text
     # container, so the mood NAME had to be composed in the class itself.
     'SimHub'                    = @("widgets.Gameplay.SimHub.controls.MoodContainer", (Join-Path $extra "MoodContainer.as"))
+    'SimCamera'                 = @("widgets.Gameplay.SimCamera.SimCameraMain", (Join-Path $extra "SimCameraMain.as"))
     'ObjectBoundElements'       = @("widgets.ObjectBoundElements.elements.HoverTip", (Join-Path $extra "HoverTip.as"), "widgets.ObjectBoundElements.elements.SimHeadline", (Join-Path $extra "SimHeadline.as"))
     'Notifications'             = @("widgets.Notifications.NotificationsMain", (Join-Path $extra "NotificationsMain.as"))
     'Dialog'                    = @("widgets.Dialog.DialogMain", (Join-Path $extra "DialogMain.as"))

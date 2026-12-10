@@ -43,6 +43,7 @@ const runtime = {
   Point: function(x, y) { this.x = x; this.y = y; },
   getQualifiedClassName: value => value.kind,
   int: Math.trunc,
+  uint: value => Number(value) >>> 0,
   asCast: (value, Type) => value instanceof Type ? value : null,
   getTimer: () => 10000,
   getDefinitionByName: name => { throw Error('Native definition not loaded: ' + name); },
@@ -59,15 +60,15 @@ function method(source, name) {
     cursor++;
   }
   assert.equal(depth, 0, 'unbalanced source method ' + name);
-  const types = /(?<!["']):\s*(?:DisplayObjectContainer|DisplayObject|TextField|MovieClip|MouseEvent|KeyboardEvent|Event|Boolean|Number|String|Object|Array|Rectangle|Sprite|Point|Class|int|Error)\b/g;
+  const types = /(?<!["']):\s*(?:DisplayObjectContainer|DisplayObject|TextField|MovieClip|MouseEvent|KeyboardEvent|Event|Boolean|Number|String|Object|Array|Rectangle|Sprite|Point|Class|uint|int|Error)\b/g;
   const parameters = match[1].replace(types, '');
   const body = source.slice(start, cursor - 1).replace(types, '')
     .replace(/\bDisplayObjectContainer\((\w+)\)/g, 'asCast($1,DisplayObjectContainer)')
     .replace(/Object\(card\)\[fields\[index\]\]\s+as\s+DisplayObject/g,'asCast(Object(card)[fields[index]],DisplayObject)')
     .replace(/((?:Object\([\w.]+\)|[\w.]+)(?:\[[\w."]+\])*)\s+as\s+(DisplayObjectContainer|DisplayObject|TextField)/g, 'asCast($1,$2)')
     .replace(/\s+as\s+Rectangle\b/g, '')
-    .replace(/\s+as\s+Class\b/g, '')
-    .replace(/\bis\s+(TextField|MovieClip|DisplayObjectContainer|powerClass)\b/g, 'instanceof $1');
+    .replace(/\s+as\s+(Class|Array)\b/g, '')
+    .replace(/\bis\s+(TextField|MovieClip|DisplayObjectContainer|powerClass|productClass|paletteClass|catalogClass)\b/g, 'instanceof $1');
   return vm.runInNewContext('(function(' + parameters + ') {' + body + '})', runtime, {filename: name});
 }
 
@@ -100,7 +101,9 @@ function manager() {
     'A11yCollectFocusables', 'A11yCollectText', 'A11yMapLabel', 'A11yWizardNavLabel', 'A11yChoiceDescription', 'A11yAnnounceDisplay',
     'A11yOptionsRowLabel', 'A11yPlexInfo', 'A11yPlexActivate', 'A11yScenarioText', 'A11yCollectMoodRows',
     'A11yIsLive', 'A11yNativePlain', 'A11yNotebookRow', 'A11yNotebookDetail', 'A11yOccultPower',
-    'A11yNativeTooltipData', 'A11yStaffSkill', 'A11yAuditedLabel']) {
+    'A11yNativeTooltipData', 'A11yStaffSkill', 'A11yAuditedLabel', 'A11yNativeRowData',
+    'A11yApproximateColor', 'A11ySwatchDescription', 'A11ySwatchLabel', 'A11yAuditContainer',
+    'A11yAuditTextDetail', 'A11yAuditContext', 'A11yJoinedText', 'A11yPickerReadbackRoot', 'A11yPickerReadbackCell', 'A11yCASItemLabel']) {
     value[name] = method(tooltip, name);
   }
   return value;

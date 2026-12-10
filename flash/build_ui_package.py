@@ -51,6 +51,8 @@ MOVIES = {
     'GameEntryDock':             0x0C27353D9707DDAC,
     'SimInfoTray':               0x5FFB8AE26BC11E96,
     'SimHub':                    0xCC47BCC1ABF46007,
+    # Native capture outcome hook; the main camera class has one definer.
+    'SimCamera':                 0x21CF0390DE159D0F,
     # NOTE: CASCustomizer (0xDF09D526F4C77B95) is deliberately NOT shipped.
     # Any ffdec-rebuilt copy hard-crashes the client on CAS load; see
     # TODO-NEXT-SESSION.md and the disabled entry in rebuild_all.ps1.
